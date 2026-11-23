@@ -1,71 +1,58 @@
-# CHECKLIST — Axios 16E ⟵ visual UI24r
+# CHECKLIST — App de controle Axios 16E (visual estilo UI24r)
 
 Atualizar a cada avanço. `[x]` feito · `[~]` em andamento · `[ ]` pendente · `[!]` bloqueado.
+Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente responsável entre colchetes: **[S]** Sonnet 5.5 medium · **[O]** Opus 5.5 medium · **[U]** usuário com a mesa · **[Orq]** orquestrador.
 
-## Fase 0 — Setup
-- [x] Criar pasta `contexto/` e índice `contexto.md`
-- [x] Criar arquivos de contexto (descobertas, decisões, ambiente, glossário)
-- [x] Criar este checklist
+## ▶ FASE ATUAL: F0 Fundação + F1 ferramentas + F3 design (em paralelo)
 
-## Fase 1 — Análise de viabilidade (ATUAL)
-- [x] Identificar arquitetura da UI24r (web app / Linux / Chromium)
-- [x] Identificar arquitetura da Axios (LVGL / C embarcado)
-- [x] Analisar APP.exe (simulador LVGL, PDB do fabricante)
-- [x] Analisar DFUTool.exe (flasher via rede, sem cripto, UI chinesa)
-- [x] Analisar formato SP1/SP6 (header 256B + corpo codificado 16 símbolos)
-- [x] Confirmar incompatibilidade de paradigmas de UI
-- [x] Escrever RELATORIO-VIABILIDADE.md
-- [~] Usuário validar relatório e decidir avançar
+## F0 — Fundação
+- [x] Plano copiado para `contexto/08-plano-app.md` e indexado [Orq]
+- [x] `git init` (branch `main`), `.gitignore` (firmware e capturas fora) [Orq]
+- [x] Monorepo npm workspaces: `shared/`, `bridge/`, `app/` [Orq]
+- [x] Contrato `shared/src/model.ts` + `messages.ts` [Orq]
+- [x] Fixtures de teste em `bridge/test/fixtures/` (HAR + mapas) [Orq]
+- [ ] `bridge/` TS + `proto.ts` (migração de `axios-proto.js`) + `params.ts` + testes vitest [S]
 
-## ★ NOVO RUMO — App de controle externo (sem firmware)
-- [x] Decidir pivô (ver contexto/02-decisoes.md)
-- [x] Pistas de protocolo no APP.exe (web UI, comandos CHAVE=valor, discover)
-- [x] Usuário: IP da mesa + abrir `http://axios16e/` no Chrome
-- [x] Transporte confirmado: WebSocket binário `ws://axios16e:8088/`
-- [x] Script de coleta Node (`ferramentas/coleta-axios.js`) testado em mock
-- [x] Usuário: rodar coleta-axios.js (baixa app web + log WS com marcadores)
-- [x] Usuário: salvar HAR com conteúdo no Chrome (mensagens nos 2 sentidos)
-- [x] App web = LVGL em WebAssembly (WASM extraído)
-- [x] Frame + CRC-16/MODBUS + comandos decifrados (round-trip 8.624/8.624)
-- [x] Lib `ferramentas/axios-proto.js` + ferramenta `mapear-axios.js` (testadas em mock)
-- [x] Usuário: rodar mapear-axios.js (CH1: fader, pan, mute, solo, 48V) — conexão estável
-- [x] Escala fader → dB: 1200 + 10×dB (confirmada)
-- [x] Mapear CH2: regra entre canais = base + (n−1)×62 (confirmada)
-- [x] Mute: 0 = mutado; gain = dB direto; send: bit15 = PRE
-- [ ] Confirmar: solo real, hi-z/phase (sentido), delay (unidade), main L/R sends, pan centro, sends AUX2-8/FX
-- [ ] Mapear: EQ, gate, comp, DCA, mute group, link, nomes/cores dos canais, AUX masters, MAIN, meters por canal
-- [ ] Teste de escrita controlado
-- [ ] Mapa de IDs completo (fader, mute, solo, pan, gain, EQ, comp, sends, DCA, main, meters)
-- [ ] Escala fader → dB
-- [ ] Teste de escrita controlado (1 comando, canal sem som)
-- [ ] Protótipo HTML visual estilo UI24r com driver simulado (mock)
-- [ ] Driver Axios real (conectar, ler estado, enviar comandos, meters)
-- [ ] Camada de drivers multi-mesa (adapter) — UI24 como 2º driver
-- [ ] PWA para tablet/celular
+## F1 — Mapeamento completo
+- [ ] `ferramentas/dump-axios.js` (snapshot de todos os IDs + diff) e `mapear-axios.js` registrando todos os CMDs [S]
+- [ ] Roteiros de captura por área [Orq] → sessões com a mesa [U]:
+  - [ ] EQ · [ ] Gate · [ ] Comp · [ ] AUX masters/sends · [ ] FX · [ ] DCA + mute groups
+  - [ ] Main/link · [ ] Cenas · [ ] Nomes/cores/solo · [ ] Meters por canal
+- [ ] Análise de comandos desconhecidos (`04`, `2e`, `71`) e WASM se necessário [O]
+- [ ] `params.ts` completo + `contexto/06` atualizado [O]
 
-## (CANCELADO) Fases 2–4 abaixo — modificação de firmware
+## F2 — Ponte
+- [ ] `MockDriver` (estado + meters animados) [S]
+- [ ] Servidor HTTP + WS JSON (hello/patch/meters/status/set) [S]
+- [ ] `AxiosDriver` (conexão, keepalive, leitura inicial, NOTIFY, WRITE com eco, reconexão, somente-leitura) [O]
 
-## Fase 2 — Engenharia reversa do pacote (SÓ SE APROVADO)
-- [ ] Quebrar codificação do corpo SP1/SP6 (mapa de substituição)
-- [ ] Entender header de 256B (assinatura? checksum? metadados?)
-- [ ] Verificar se há assinatura que impeça repack (brick-safe?)
-- [ ] Montar/desmontar um SP e re-empacotar um idêntico (round-trip) p/ provar reversibilidade
-- [ ] Identificar onde moram os assets/UI dentro do SP6
+## F3 — Design system + Mixer
+- [ ] App Vite + React + TS, tema escuro estilo UI24 (tokens) [S]
+- [ ] Componentes: Fader, Meter, Pan, Botões M/S/48V, Strip [S]
+- [ ] Tela Mixer (16 canais + MAIN, rolagem, abas) com estado simulado [S]
+- [ ] Página HTML de acompanhamento visual (screenshots) [Orq]
 
-## Fase 3 — Prova de conceito visual (SÓ SE APROVADO)
-- [ ] Rodar APP.exe (simulador) e mapear telas atuais da UI LVGL
-- [ ] Mockup HTML do visual-alvo (inspirado UI24r, assets próprios)
-- [ ] Definir paleta/tipografia/layout LVGL equivalente
+## F4 — Telas restantes
+- [ ] Detalhe do canal (controles próprios por parâmetro) [S]
+- [ ] EQ gráfico interativo, Gate, Comp com curvas [O]
+- [ ] AUX/FX sends-on-fader · DCA · Mute groups · FX · Main/link · Cenas · Config [S]
 
-## Fase 4 — Implementação (SÓ SE VIÁVEL E APROVADO)
-- [ ] Obter/recriar fonte do projeto LVGL ou patch binário dos assets
-- [ ] Recompilar/editar UI
-- [ ] Re-empacotar SP1/SP6 válidos
-- [ ] Plano de recuperação anti-brick ANTES de gravar
-- [ ] Gravar via DFUTool e testar
+## F5 — Ao vivo com a mesa
+- [ ] Ponte em somente-leitura: app = tela oficial [U+Orq]
+- [ ] Teste de escrita controlado (fader CH16 sem som) [U+Orq]
+- [ ] Liberar escrita por área [U+Orq]
 
-## Riscos registrados
-- [!] Assinatura de firmware pode impedir repack (bloqueio real).
-- [!] Sem código-fonte LVGL do fabricante → recompilar é inviável; só patch binário.
-- [!] Sem toolchain/chave do fabricante.
-- [!] Risco de brick sem método de recuperação confirmado.
+## F6 — Robustez e entrega
+- [ ] Multi-cliente (tablet + celular + PC) e queda de WiFi [S]
+- [ ] PWA (ícone, tela cheia, tela ligada) [S]
+- [ ] Inicializador Windows (`Iniciar-Mixer.bat` → `.exe`) com QR code [S]
+
+## F7 — Futuro
+- [ ] `UI24Driver` · layouts personalizáveis · app Android nativo
+
+---
+## Histórico concluído (descoberta)
+- [x] Viabilidade de firmware analisada → descartada (ver `RELATORIO-VIABILIDADE.md`, `contexto/02-decisoes.md`)
+- [x] Protocolo decifrado: WS binário `ws://axios16e:8088/`, CRC-16/MODBUS, READ/WRITE/NOTIFY (8.624/8.624 frames)
+- [x] Regra de canais `base + (n−1)×62`; fader `1200+10×dB`; mute 0=mutado; gain dB; phase 0=invertido; delay 0,1 ms (400 = 40,0 ms ✔); send bit15=PRE
+- [ ] Pendentes de confirmação: solo real, pan centro, sends AUX2-8/FX/Main (→ F1)

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.vite/
+
+# Binários de firmware (do usuário, grandes, não versionar)
+AXIOS 16 E/
+ui24v3-v3.5/
+
+# Capturas brutas (contêm dados de rede locais). Fixtures de teste ficam em bridge/test/fixtures/
+captura/
