@@ -24,6 +24,7 @@ Entregável da fase atual: **relatório de viabilidade** (sem modificar firmware
 | [contexto/05-protocolo-controle.md](contexto/05-protocolo-controle.md) | Histórico da descoberta do protocolo (evidências, coleta). |
 | [contexto/06-protocolo-binario.md](contexto/06-protocolo-binario.md) | **Especificação do protocolo decifrado** (frame, CRC, comandos, mapa de IDs). Ler para qualquer trabalho no driver/app. |
 | [contexto/08-plano-app.md](contexto/08-plano-app.md) | **Plano aprovado do app** (arquitetura ponte+app, fases F0–F7, orquestração de agentes). Ler antes de qualquer tarefa de desenvolvimento. |
+| [contexto/09-roteiros-captura.md](contexto/09-roteiros-captura.md) | Roteiros S1–S10 de captura com a mesa (F1). |
 | [shared/src/](shared/src/) | Contrato ponte⇄app: `model.ts` (modelo neutro, caminhos `ch.1.fader`), `messages.ts` (JSON WS). |
 | [contexto/07-telas-axios.md](contexto/07-telas-axios.md) | Estrutura das telas do app oficial (abas, strip, detalhe do canal). Ler ao desenhar a interface. |
 | [ferramentas/](ferramentas/) | `axios-proto.js` (lib), `mapear-axios.js` (mapear IDs ao vivo), `coleta-axios.js` (coleta passiva). |

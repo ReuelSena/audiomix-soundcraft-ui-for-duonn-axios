@@ -21,6 +21,10 @@ export interface ParamSpec {
   /** Exige confirmação antes de escrever (ex.: 48V). */
   confirm?: boolean;
   readOnly?: boolean;
+  /** Mapeamento ainda não confirmado na mesa real — a UI deve sinalizar. */
+  tentative?: boolean;
+  /** Agrupamento para montar telas (ex.: 'input', 'send', 'eq', 'gate', 'comp'). */
+  group?: string;
 }
 
 /** Capacidades declaradas pelo driver (o app adapta as telas). */

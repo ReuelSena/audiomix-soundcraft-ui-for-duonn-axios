@@ -3,6 +3,8 @@ dist/
 *.log
 .DS_Store
 .vite/
+.claude/
+.npm-lock/
 
 # Binários de firmware (do usuário, grandes, não versionar)
 AXIOS 16 E/
