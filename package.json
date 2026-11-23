@@ -3,13 +3,21 @@
   "private": true,
   "version": "0.1.0",
   "description": "Controle externo estilo Mixing Station para a Duonn Axios 16E, com visual inspirado na UI24r",
-  "workspaces": ["shared", "bridge", "app"],
+  "workspaces": [
+    "shared",
+    "bridge",
+    "app"
+  ],
   "scripts": {
     "dev": "npm run dev --workspace bridge",
     "dev:app": "npm run dev --workspace app",
-    "build": "npm run build --workspace app && npm run build --workspace bridge",
+    "build": "npm run build --workspace app",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "mesa": "npm run build --workspace app && npm run start:axios --workspace bridge",
+    "simulador": "npm run build --workspace app && npm run start:mock --workspace bridge"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  }
 }

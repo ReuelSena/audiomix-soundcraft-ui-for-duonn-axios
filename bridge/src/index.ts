@@ -24,20 +24,10 @@ const write = !!values.write || process.env.BRIDGE_WRITE === '1';
 async function makeDriver(): Promise<MixerDriver> {
   if (driverName === 'mock') return new MockDriver();
   if (driverName === 'axios') {
-    if (!mixerIp) {
-      console.error('Erro: --mixer-ip (ou MIXER_IP) é obrigatório com --driver axios');
-      process.exit(1);
-    }
-    const path = './drivers/axios/driver.ts';
-    let mod: { AxiosDriver: new (o: { ip: string; port: number }) => MixerDriver };
-    try {
-      mod = await import(/* @vite-ignore */ path);
-    } catch (e) {
-      console.error(`Erro: não foi possível carregar ${path} (driver Axios ainda não disponível?)`);
-      console.error(e instanceof Error ? e.message : e);
-      process.exit(1);
-    }
-    return new mod.AxiosDriver({ ip: mixerIp, port: 8088 });
+    // Sem --mixer-ip o driver resolve "axios16e" por DNS e cai para 172.14.52.1 (modo AP).
+    const { AxiosDriver } = await import('./drivers/axios/driver.ts');
+    console.log(`Mesa: ${mixerIp ?? 'axios16e (DNS) → fallback 172.14.52.1'}`);
+    return new AxiosDriver({ ip: mixerIp, port: 8088, logger: (m: string) => console.log(`[axios] ${m}`) });
   }
   console.error(`Driver desconhecido: ${driverName} (use mock ou axios)`);
   process.exit(1);
