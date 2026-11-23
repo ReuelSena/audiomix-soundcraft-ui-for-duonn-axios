@@ -4,6 +4,7 @@ import { App } from './App.tsx';
 import { store } from './state/store.ts';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/channel.css';
 
 const sim = new URLSearchParams(location.search).has('sim');
 store.connect(sim ? 'sim' : 'ws');

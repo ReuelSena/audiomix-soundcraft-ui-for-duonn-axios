@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { BridgeStatus, ConnectionState, MixerCapabilities, MixerState, ParamValue, ServerMsg, WireValue } from '@axm/shared';
+import type { ParamSpec, BridgeStatus, ConnectionState, MixerCapabilities, MixerState, ParamValue, ServerMsg, WireValue } from '@axm/shared';
 import { decodeValue } from '@axm/shared';
 import { LocalSimTransport } from './sim.ts';
 import { WsTransport, type Transport } from './transport.ts';
@@ -9,7 +9,7 @@ const THROTTLE_MS = 30;
 const ECHO_GUARD_MS = 250; // ignora ecos do servidor logo após edição local (evita "pulo" do fader)
 const FALLBACK_MS = 3000;
 
-export type MetaKey = '@caps' | '@status' | '@conn' | '@source' | '@selected' | '@error';
+export type MetaKey = '@caps' | '@status' | '@conn' | '@source' | '@selected' | '@error' | '@detail';
 
 /**
  * Store sem dependências. Cada caminho (ex.: "ch.1.fader") tem seus próprios assinantes,
@@ -24,6 +24,8 @@ export class MixerStore {
   source: 'ws' | 'sim' = 'ws';
   fellBack = false;
   selected: number | null = null;
+  detail: number | null = null;
+  private specs = new Map<string, ParamSpec>();
   error: string | null = null;
   meters: Record<string, number> = {};
 
@@ -59,6 +61,7 @@ export class MixerStore {
     this.transport?.stop();
     this.state = {};
     this.caps = null;
+    this.specs.clear();
     this.status = null;
     this.meters = {};
     this.fellBack = false;
@@ -88,6 +91,7 @@ export class MixerStore {
     switch (m.type) {
       case 'hello':
         this.caps = m.caps;
+        this.specs = new Map(m.caps.params.map((p) => [p.path, p]));
         this.state = {};
         this.applyChanges(m.state, true);
         this.status = m.status;
@@ -126,6 +130,7 @@ export class MixerStore {
   // ---------- escrita ----------
   /** Atualização otimista + envio com throttle de ~30 ms por caminho (último valor vence). */
   set(path: string, value: ParamValue, confirmed = false) {
+    if (!this.canWrite()) return; // modo somente-leitura: nada muda, nem local, nem na mesa
     this.state[path] = value;
     this.lastLocal.set(path, performance.now());
     this.notify(path);
@@ -144,6 +149,17 @@ export class MixerStore {
     this.lastLocal.set(path, performance.now());
     this.transport?.send({ type: 'set', changes: { [path]: p.value }, ...(p.confirmed ? { confirmed: true } : {}) });
   }
+
+  /** Único ponto de verificação do modo somente-leitura. Avisa com toast quando bloqueado. */
+  canWrite(): boolean {
+    if (this.status && this.status.writeEnabled === false) {
+      this.setError('Modo somente-leitura — toque em ESCRITA');
+      return false;
+    }
+    return true;
+  }
+  spec(path: string): ParamSpec | undefined { return this.specs.get(path); }
+  openDetail(n: number | null) { this.detail = n; if (n !== null) this.selected = n; this.notify('@detail'); this.notify('@selected'); }
 
   panic() { this.transport?.send({ type: 'panic' }); }
   setWriteEnabled(enabled: boolean) { this.transport?.send({ type: 'setWriteEnabled', enabled }); }
@@ -170,3 +186,10 @@ export const useConn = () => useMeta('@conn', () => store.conn);
 export const useSource = () => useMeta('@source', () => (store.source === 'sim' ? (store.fellBack ? 'SIM (sem ponte)' : 'SIM') : 'PONTE'));
 export const useSelected = () => useMeta('@selected', () => store.selected);
 export const useError = () => useMeta('@error', () => store.error);
+export const useDetail = () => useMeta('@detail', () => store.detail);
+export const useReadOnly = () => useMeta('@status', () => store.status?.writeEnabled === false);
+/** Spec do parâmetro (undefined = a mesa/bridge não expõe → não mostrar o controle). */
+export function useSpec(path: string): ParamSpec | undefined {
+  useCaps();
+  return store.spec(path);
+}

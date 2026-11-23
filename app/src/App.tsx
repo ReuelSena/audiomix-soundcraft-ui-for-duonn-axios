@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { store, useConn, useError, useSource, useStatus } from './state/store.ts';
+import { store, useConn, useDetail, useError, useReadOnly, useSource, useStatus } from './state/store.ts';
+import { SEND_DESTS } from '@axm/shared';
+import { Channel } from './views/Channel.tsx';
 import { Mixer } from './views/Mixer.tsx';
 import { Placeholder } from './views/Placeholder.tsx';
 
@@ -35,19 +37,38 @@ function Header() {
   );
 }
 
+function AuxBar({ dest, onPick }: { dest: string; onPick: (d: string) => void }) {
+  return (
+    <div className="subbar" role="tablist">
+      {SEND_DESTS.map((d) => (
+        <button key={d} role="tab" aria-selected={d === dest} className={'sub' + (d === dest ? ' active' : '') + (d === 'fx1' ? ' gap' : '')} onClick={() => onPick(d)}>
+          {d.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function App() {
   const [tab, setTab] = useState<Tab>('CANAIS');
+  const [dest, setDest] = useState<string>('aux1');
+  const detail = useDetail();
+  const ro = useReadOnly();
+  const mixerTab = tab === 'CANAIS' || tab === 'AUX';
   return (
-    <div className="app">
+    <div className={'app' + (ro ? ' ro' : '')}>
       <Header />
       <nav className="tabs" role="tablist">
         {TABS.map((t) => (
-          <button key={t} role="tab" aria-selected={t === tab} className={'tab' + (t === tab ? ' active' : '')} onClick={() => setTab(t)}>
+          <button key={t} role="tab" aria-selected={t === tab} className={'tab' + (t === tab ? ' active' : '')} onClick={() => { setTab(t); store.openDetail(null); }}>
             {t}
           </button>
         ))}
       </nav>
-      <main className="content">{tab === 'CANAIS' ? <Mixer /> : <Placeholder title={tab} />}</main>
+      {tab === 'AUX' && detail === null && <AuxBar dest={dest} onPick={setDest} />}
+      <main className="content">
+        {mixerTab && detail !== null ? <Channel n={detail} /> : tab === 'CANAIS' ? <Mixer /> : tab === 'AUX' ? <Mixer dest={dest} /> : <Placeholder title={tab} />}
+      </main>
     </div>
   );
 }

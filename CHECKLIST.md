@@ -33,9 +33,9 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
 - [ ] Página HTML de acompanhamento visual (screenshots) [Orq]
 
 ## F4 — Telas restantes
-- [ ] Detalhe do canal (controles próprios por parâmetro) [S]
+- [x] Detalhe do canal (controles próprios por parâmetro) [S] — EQ/Gate/Comp/DCA aguardam F1
 - [ ] EQ gráfico interativo, Gate, Comp com curvas [O]
-- [ ] AUX/FX sends-on-fader · DCA · Mute groups · FX · Main/link · Cenas · Config [S]
+- [~] AUX/FX sends-on-fader ✔ · DCA · Mute groups · FX · Main/link · Cenas · Config [S]
 
 ## F5 — Ao vivo com a mesa
 - [ ] Ponte em somente-leitura: app = tela oficial [U+Orq]

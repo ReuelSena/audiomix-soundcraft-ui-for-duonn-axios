@@ -1,4 +1,5 @@
 import type { BridgeStatus, ClientMsg, MixerCapabilities, MixerState, ParamSpec, ParamValue, ServerMsg } from '@axm/shared';
+import { SEND_DESTS } from '@axm/shared';
 import type { Transport, TransportEvents } from './transport.ts';
 
 const NAMES = ['KICK', 'SNARE', 'OVER DRUM', 'TONS', 'BASS', 'GUITAR', 'KEY', 'VOX 1', 'VOX 2', 'VOX 3', 'BACK 1', 'BACK 2', 'PERC', 'SAX', 'CLICK', 'PLAYBACK'];
@@ -14,11 +15,20 @@ function buildCaps(): MixerCapabilities {
       { path: `ch.${n}.mute`, kind: 'bool' },
       { path: `ch.${n}.solo`, kind: 'bool' },
       { path: `ch.${n}.pan`, kind: 'pan', min: -100, max: 100 },
-      { path: `ch.${n}.gain`, kind: 'gain', min: 0, max: 60, unit: 'dB' },
-      { path: `ch.${n}.phantom`, kind: 'bool', confirm: true },
+      { path: `ch.${n}.gain`, kind: 'gain', min: 0, max: 63, unit: 'dB', group: 'input' },
+      { path: `ch.${n}.phantom`, kind: 'bool', confirm: true, group: 'input' },
+      { path: `ch.${n}.hiz`, kind: 'bool', tentative: true, group: 'input' },
+      { path: `ch.${n}.phase`, kind: 'bool', group: 'input' },
+      { path: `ch.${n}.delay`, kind: 'time', min: 0, max: 40, step: 0.1, unit: 'ms', tentative: true, group: 'input' },
       { path: `ch.${n}.name`, kind: 'text' },
       { path: `ch.${n}.color`, kind: 'text' },
     );
+    for (const d of SEND_DESTS) {
+      params.push(
+        { path: `ch.${n}.send.${d}.level`, kind: 'level', min: -90, max: 10, unit: 'dB', allowNegInf: true, group: 'send' },
+        { path: `ch.${n}.send.${d}.pre`, kind: 'bool', group: 'send', tentative: d.startsWith('fx') },
+      );
+    }
   }
   params.push(
     { path: 'main.fader', kind: 'level', min: -90, max: 10, unit: 'dB', allowNegInf: true },
@@ -39,6 +49,13 @@ function initialState(): MixerState {
     s[`ch.${n}.pan`] = n <= 2 ? 0 : pans[n % 6];
     s[`ch.${n}.gain`] = 18 + (n % 5) * 4;
     s[`ch.${n}.phantom`] = n === 3 || n === 4;
+    s[`ch.${n}.hiz`] = n === 5;
+    s[`ch.${n}.phase`] = n === 2;
+    s[`ch.${n}.delay`] = 0;
+    SEND_DESTS.forEach((d, i) => {
+      s[`ch.${n}.send.${d}.level`] = (n + i) % 3 === 0 ? -Infinity : -20 + ((n * 3 + i * 5) % 14);
+      s[`ch.${n}.send.${d}.pre`] = i < 4;
+    });
   }
   s['main.fader'] = 0;
   s['main.mute'] = false;
