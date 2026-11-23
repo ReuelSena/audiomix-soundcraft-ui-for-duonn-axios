@@ -11,11 +11,11 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
 - [x] Monorepo npm workspaces: `shared/`, `bridge/`, `app/` [Orq]
 - [x] Contrato `shared/src/model.ts` + `messages.ts` [Orq]
 - [x] Fixtures de teste em `bridge/test/fixtures/` (HAR + mapas) [Orq]
-- [ ] `bridge/` TS + `proto.ts` (migração de `axios-proto.js`) + `params.ts` + testes vitest [S]
+- [x] `bridge/` TS + `proto.ts` (migração de `axios-proto.js`) + `params.ts` + testes vitest [S]
 
 ## F1 — Mapeamento completo
-- [ ] `ferramentas/dump-axios.js` (snapshot de todos os IDs + diff) e `mapear-axios.js` registrando todos os CMDs [S]
-- [ ] Roteiros de captura por área [Orq] → sessões com a mesa [U]:
+- [x] `ferramentas/dump-axios.js` (snapshot de todos os IDs + diff) e `mapear-axios.js` registrando todos os CMDs [S]
+- [x] Roteiros de captura por área [Orq] (contexto/09) → sessões com a mesa [U]:
   - [ ] EQ · [ ] Gate · [ ] Comp · [ ] AUX masters/sends · [ ] FX · [ ] DCA + mute groups
   - [ ] Main/link · [ ] Cenas · [ ] Nomes/cores/solo · [ ] Meters por canal
 - [ ] Análise de comandos desconhecidos (`04`, `2e`, `71`) e WASM se necessário [O]

@@ -1,0 +1,172 @@
+import { useSyncExternalStore } from 'react';
+import type { BridgeStatus, ConnectionState, MixerCapabilities, MixerState, ParamValue, ServerMsg, WireValue } from '@axm/shared';
+import { decodeValue } from '@axm/shared';
+import { LocalSimTransport } from './sim.ts';
+import { WsTransport, type Transport } from './transport.ts';
+
+type Listener = () => void;
+const THROTTLE_MS = 30;
+const ECHO_GUARD_MS = 250; // ignora ecos do servidor logo após edição local (evita "pulo" do fader)
+const FALLBACK_MS = 3000;
+
+export type MetaKey = '@caps' | '@status' | '@conn' | '@source' | '@selected' | '@error';
+
+/**
+ * Store sem dependências. Cada caminho (ex.: "ch.1.fader") tem seus próprios assinantes,
+ * então um strip só re-renderiza quando SEUS parâmetros mudam. Meters seguem por via separada
+ * (objeto mutável + callbacks), sem passar pelo React.
+ */
+export class MixerStore {
+  state: MixerState = {};
+  caps: MixerCapabilities | null = null;
+  status: BridgeStatus | null = null;
+  conn: ConnectionState = 'connecting';
+  source: 'ws' | 'sim' = 'ws';
+  fellBack = false;
+  selected: number | null = null;
+  error: string | null = null;
+  meters: Record<string, number> = {};
+
+  private subs = new Map<string, Set<Listener>>();
+  private meterSubs = new Set<Listener>();
+  private transport: Transport | null = null;
+  private fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  private errorTimer: ReturnType<typeof setTimeout> | null = null;
+  private pending = new Map<string, { value: ParamValue; confirmed: boolean }>();
+  private timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private lastSent = new Map<string, number>();
+  private lastLocal = new Map<string, number>();
+
+  // ---------- assinatura ----------
+  sub = (key: string, cb: Listener): (() => void) => {
+    let set = this.subs.get(key);
+    if (!set) this.subs.set(key, (set = new Set()));
+    set.add(cb);
+    return () => { set!.delete(cb); };
+  };
+  private notify(key: string) { this.subs.get(key)?.forEach((cb) => cb()); }
+  private notifyAll() { for (const set of this.subs.values()) set.forEach((cb) => cb()); }
+
+  subMeters = (cb: Listener): (() => void) => {
+    this.meterSubs.add(cb);
+    return () => { this.meterSubs.delete(cb); };
+  };
+
+  // ---------- conexão ----------
+  /** Conecta pela fonte pedida. Se 'ws' não responder (hello) em 3 s, cai para o simulador. */
+  connect(kind: 'ws' | 'sim', allowFallback = true) {
+    if (this.fallbackTimer) clearTimeout(this.fallbackTimer);
+    this.transport?.stop();
+    this.state = {};
+    this.caps = null;
+    this.status = null;
+    this.meters = {};
+    this.fellBack = false;
+    this.pending.clear();
+    this.timers.forEach(clearTimeout);
+    this.timers.clear();
+    const t: Transport = kind === 'sim' ? new LocalSimTransport() : new WsTransport();
+    this.transport = t;
+    this.source = kind;
+    this.conn = 'connecting';
+    this.notifyAll();
+    t.start({
+      onMessage: (m) => { if (this.transport === t) this.ingest(m); },
+      onStatus: (s) => { if (this.transport === t) { this.conn = s; this.notify('@conn'); } },
+    });
+    if (kind === 'ws' && allowFallback) {
+      this.fallbackTimer = setTimeout(() => {
+        if (!this.caps) { this.connect('sim', false); this.fellBack = true; this.notify('@source'); }
+      }, FALLBACK_MS);
+    }
+  }
+
+  /** Alterna entre ponte real e simulador (clique no selo da fonte). */
+  toggleSource() { this.connect(this.source === 'sim' ? 'ws' : 'sim'); }
+
+  private ingest(m: ServerMsg) {
+    switch (m.type) {
+      case 'hello':
+        this.caps = m.caps;
+        this.state = {};
+        this.applyChanges(m.state, true);
+        this.status = m.status;
+        this.notifyAll();
+        this.transport?.send({ type: 'subscribeMeters', sources: ['ch.*', 'main.*'] });
+        break;
+      case 'patch': this.applyChanges(m.changes, false); break;
+      case 'meters':
+        for (const k in m.frame.levels) this.meters[k] = m.frame.levels[k] ?? -Infinity;
+        this.meterSubs.forEach((cb) => cb());
+        break;
+      case 'status': this.status = m.status; this.notify('@status'); break;
+      case 'error': this.setError(m.message); break;
+    }
+  }
+
+  private applyChanges(changes: MixerState, force: boolean) {
+    const now = performance.now();
+    for (const path in changes) {
+      if (!force && now - (this.lastLocal.get(path) ?? -1e9) < ECHO_GUARD_MS) continue;
+      // Contrato (shared/messages.ts): null no fio = −∞ (faders, sends)
+      const v = decodeValue(changes[path] as WireValue);
+      if (this.state[path] === v) continue;
+      this.state[path] = v;
+      if (!force) this.notify(path);
+    }
+  }
+
+  private setError(msg: string) {
+    this.error = msg;
+    this.notify('@error');
+    if (this.errorTimer) clearTimeout(this.errorTimer);
+    this.errorTimer = setTimeout(() => { this.error = null; this.notify('@error'); }, 3500);
+  }
+
+  // ---------- escrita ----------
+  /** Atualização otimista + envio com throttle de ~30 ms por caminho (último valor vence). */
+  set(path: string, value: ParamValue, confirmed = false) {
+    this.state[path] = value;
+    this.lastLocal.set(path, performance.now());
+    this.notify(path);
+    this.pending.set(path, { value, confirmed });
+    if (this.timers.has(path)) return;
+    const wait = Math.max(0, THROTTLE_MS - (performance.now() - (this.lastSent.get(path) ?? -1e9)));
+    this.timers.set(path, setTimeout(() => this.flush(path), wait));
+  }
+
+  private flush(path: string) {
+    this.timers.delete(path);
+    const p = this.pending.get(path);
+    if (!p) return;
+    this.pending.delete(path);
+    this.lastSent.set(path, performance.now());
+    this.lastLocal.set(path, performance.now());
+    this.transport?.send({ type: 'set', changes: { [path]: p.value }, ...(p.confirmed ? { confirmed: true } : {}) });
+  }
+
+  panic() { this.transport?.send({ type: 'panic' }); }
+  setWriteEnabled(enabled: boolean) { this.transport?.send({ type: 'setWriteEnabled', enabled }); }
+  select(n: number | null) { this.selected = n; this.notify('@selected'); }
+}
+
+export const store = new MixerStore();
+
+// ---------- hooks ----------
+export function useParam<T extends ParamValue>(path: string, fallback: T): T {
+  const v = useSyncExternalStore(
+    (cb) => store.sub(path, cb),
+    () => store.state[path],
+  );
+  return (v === undefined ? fallback : (v as T));
+}
+
+function useMeta<T>(key: MetaKey, get: () => T): T {
+  return useSyncExternalStore((cb) => store.sub(key, cb), get);
+}
+export const useCaps = () => useMeta('@caps', () => store.caps);
+export const useStatus = () => useMeta('@status', () => store.status);
+export const useConn = () => useMeta('@conn', () => store.conn);
+export const useSource = () => useMeta('@source', () => (store.source === 'sim' ? (store.fellBack ? 'SIM (sem ponte)' : 'SIM') : 'PONTE'));
+export const useSelected = () => useMeta('@selected', () => store.selected);
+export const useError = () => useMeta('@error', () => store.error);

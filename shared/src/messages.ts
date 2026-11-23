@@ -1,4 +1,20 @@
 // Protocolo JSON sobre WebSocket entre ponte e app (ws://<pc>:<porta>/ws).
+//
+// CODIFICAÇÃO (obrigatória nos dois lados):
+// - JSON não representa -Infinity: nível em −∞ (fader/send em -inf) trafega como `null`.
+//   Use encodeValue/decodeValue abaixo ao montar/ler `changes`/`state`.
+// - Cores (`*.color`): string CSS hex "#rrggbb".
+// - Meters: chaves 'ch.<n>', 'main.l', 'main.r' (e 'aux.<n>', 'fx.<n>' quando existirem); valores dBFS, piso −75.
+// - Porta padrão da ponte: 8000.
+import type { ParamValue as PV } from './model.ts';
+export type WireValue = PV | null;
+export const encodeValue = (v: PV): WireValue => (typeof v === 'number' && v === -Infinity ? null : v);
+export const decodeValue = (v: WireValue): PV => (v === null ? -Infinity : v);
+export const encodeChanges = (c: Record<string, PV>): Record<string, WireValue> =>
+  Object.fromEntries(Object.entries(c).map(([k, v]) => [k, encodeValue(v)]));
+export const decodeChanges = (c: Record<string, WireValue>): Record<string, PV> =>
+  Object.fromEntries(Object.entries(c).map(([k, v]) => [k, decodeValue(v)]));
+export const DEFAULT_BRIDGE_PORT = 8000;
 import type { ConnectionState, MeterFrame, MixerCapabilities, MixerState, ParamValue } from './model.ts';
 
 // ---------- Ponte → App ----------
