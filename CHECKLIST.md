@@ -3,7 +3,7 @@
 Atualizar a cada avanço. `[x]` feito · `[~]` em andamento · `[ ]` pendente · `[!]` bloqueado.
 Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente responsável entre colchetes: **[S]** Sonnet 5.5 medium · **[O]** Opus 5.5 medium · **[U]** usuário com a mesa · **[Orq]** orquestrador.
 
-## ▶ FASE ATUAL: F0 Fundação + F1 ferramentas + F3 design (em paralelo)
+## ▶ FASE ATUAL: F2 Ponte (driver Axios + servidor) · F1 sessões com a mesa [U]
 
 ## F0 — Fundação
 - [x] Plano copiado para `contexto/08-plano-app.md` e indexado [Orq]
@@ -27,9 +27,9 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
 - [ ] `AxiosDriver` (conexão, keepalive, leitura inicial, NOTIFY, WRITE com eco, reconexão, somente-leitura) [O]
 
 ## F3 — Design system + Mixer
-- [ ] App Vite + React + TS, tema escuro estilo UI24 (tokens) [S]
-- [ ] Componentes: Fader, Meter, Pan, Botões M/S/48V, Strip [S]
-- [ ] Tela Mixer (16 canais + MAIN, rolagem, abas) com estado simulado [S]
+- [x] App Vite + React + TS, tema escuro estilo UI24 (tokens) [S]
+- [x] Componentes: Fader, Meter, Pan, Botões M/S/48V, Strip [S]
+- [x] Tela Mixer (16 canais + MAIN, rolagem, abas) com estado simulado [S]
 - [ ] Página HTML de acompanhamento visual (screenshots) [Orq]
 
 ## F4 — Telas restantes
