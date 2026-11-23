@@ -1,0 +1,16 @@
+== Coleta Axios Mon Nov 23 2026 10:43:31 GMT-0300 (Horário Padrão de Brasília) ==
+DNS axios16e -> 172.14.52.1
+
+== Baixando app web ==
+OK  / 5291569B text/html; charset=UTF-8
+ERR 404 /data:audio/x-
+ERR 404 /js/data:audio/x-
+
+== WebSocket ws://axios16e:8088/ (via 172.14.52.1) ==
+HTTP/1.1 101 Switching Protocols
+Conectado. Gravando mensagens em ws-mensagens.txt
+Servidor fechou a conexão
+
+Socket fechado. Total mensagens: 121
+
+Pronto. Pasta: R:\Desenvolvimento\Reuel Sena Dev\projetos\audio-mix\captura\node-2026-11-23-13-43-31

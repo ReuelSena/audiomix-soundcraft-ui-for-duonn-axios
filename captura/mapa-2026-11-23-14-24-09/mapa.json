@@ -1,0 +1,98 @@
+{
+  "CH2 FADER": {
+    "0x008a": {
+      "min": 0,
+      "max": 1300,
+      "n": 77
+    }
+  },
+  "CH2 MUTE (O canal está liberado neste momento antes do clique e botão cinza)": {
+    "0x0088": {
+      "min": 0,
+      "max": 0,
+      "n": 4
+    }
+  },
+  "CH2 MUTE (Após o clique anterior ele ficou vermelho e o canal está mutado, vou clicar novamente para desmutar)": {
+    "0x0088": {
+      "min": 1,
+      "max": 1,
+      "n": 4
+    }
+  },
+  "CH2 SOLO": {
+    "0x0095": {
+      "min": 1200,
+      "max": 1200,
+      "n": 8
+    },
+    "0x0096": {
+      "min": 1200,
+      "max": 1200,
+      "n": 8
+    }
+  },
+  "CH2 PAN": {
+    "0x0089": {
+      "min": 0,
+      "max": 200,
+      "n": 58
+    }
+  },
+  "CH2 48V": {
+    "0x007f": {
+      "min": 0,
+      "max": 1,
+      "n": 9
+    }
+  },
+  "CH1 GANHO FADER": {
+    "0x0048": {
+      "min": 0,
+      "max": 63,
+      "n": 188
+    }
+  },
+  "CH1 DELAY FADER": {
+    "0x005c": {
+      "min": 0,
+      "max": 400,
+      "n": 235
+    }
+  },
+  "CH1 HI-Z": {
+    "0x0040": {
+      "min": 1,
+      "max": 1,
+      "n": 5
+    }
+  },
+  "CH1 PHASE": {
+    "0x0049": {
+      "min": 0,
+      "max": 0,
+      "n": 4
+    }
+  },
+  "CH1 SEND AUX 1": {
+    "0x004d": {
+      "min": 1,
+      "max": 1200,
+      "n": 69
+    }
+  },
+  "CH1 AUX1 PRE": {
+    "0x004d": {
+      "min": 33968,
+      "max": 33968,
+      "n": 4
+    }
+  },
+  "CH1 AUX1 POS": {
+    "0x004d": {
+      "min": 1200,
+      "max": 1200,
+      "n": 6
+    }
+  }
+}
