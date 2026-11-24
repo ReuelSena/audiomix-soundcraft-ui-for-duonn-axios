@@ -37,5 +37,5 @@ Entregável da fase atual: **relatório de viabilidade** (sem modificar firmware
 
 ## Regras de trabalho
 - Não modificar firmware sem aprovação explícita do usuário para a fase seguinte.
-- Não copiar assets proprietários da Soundcraft para a Axios — apenas inspirar-se em layout/organização.
+- Visual = réplica fiel da UI24r (uso pessoal). Sprites/fontes originais ficam só na máquina: `referencia/` (via `ferramentas/baixar-ui24-demo.js`) → `app/public/ui24/` (via `ferramentas/preparar-skin-ui24.js`, roda no predev/prebuild). Ambos no .gitignore — nunca versionar/redistribuir; sem logos de marca. Gabarito: `referencia/ui24-shots/`.
 - Respostas ao usuário: diretas, listas, concisas (usuário tem TDAH).

@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "skin": "node ../ferramentas/preparar-skin-ui24.js",
+    "predev": "npm run skin",
     "dev": "vite --host",
+    "prebuild": "npm run skin",
     "build": "vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit -p ."

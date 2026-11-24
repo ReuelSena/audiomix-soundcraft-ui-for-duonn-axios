@@ -1,58 +1,75 @@
 import { memo } from 'react';
 import { P } from '@axm/shared';
 import { store, useParam, useSelected, useSpec } from '../state/store.ts';
-import { fmtDb } from '../state/taper.ts';
-import { togglePhantom } from '../state/actions.ts';
+import { fmtLcd } from '../state/taper.ts';
+import { Btn } from './Btn.tsx';
 import { Fader } from './Fader.tsx';
-import { Meter } from './Meter.tsx';
+import { GrMeter, Meter, MeterScale } from './Meter.tsx';
 import { Pan } from './Pan.tsx';
-import { ToggleButton } from './ToggleButton.tsx';
 
-function ChannelStripImpl({ n, dest }: { n: number; dest?: string }) {
+interface Props {
+  n: number;
+  /** Destino do "sends on fader" (aux1..aux8, fx1, fx2). Sem dest = MIX/GAIN. */
+  dest?: string;
+  /** Rótulo inferior (some quando a tela tem seletor próprio, ex.: EDIT). */
+  label?: boolean;
+}
+
+/** Strip de canal estilo UI24 (112 px): LCD, pan, MUTE/SOLO (ou MUTE/PRE/POST PROC), meter, fader, nome. */
+function ChannelStripImpl({ n, dest, label = true }: Props) {
   const name = useParam(P.ch(n, 'name'), `CH ${n}`);
-  const color = useParam(P.ch(n, 'color'), '#64748b');
   const fader = useParam(P.ch(n, 'fader'), 0);
   const mute = useParam(P.ch(n, 'mute'), false);
   const solo = useParam(P.ch(n, 'solo'), false);
   const pan = useParam(P.ch(n, 'pan'), 0);
-  const gain = useParam(P.ch(n, 'gain'), 0);
-  const phantom = useParam(P.ch(n, 'phantom'), false);
   const selected = useSelected() === n;
-  const sendLevel = useParam(P.send(n, dest ?? 'aux1', 'level'), -Infinity);
-  const sendPre = useParam(P.send(n, dest ?? 'aux1', 'pre'), false);
-  const hasSend = !!useSpec(P.send(n, dest ?? 'aux1', 'level'));
+  const d = dest ?? 'aux1';
+  const sendPath = P.send(n, d, 'level');
+  const prePath = P.send(n, d, 'pre');
+  const sendLevel = useParam(sendPath, -Infinity);
+  const sendPre = useParam(prePath, false);
+  const hasSend = !!useSpec(sendPath);
+  const hasPre = !!useSpec(prePath);
+  const hasSolo = !!useSpec(P.ch(n, 'solo'));
+  const hasPan = !!useSpec(P.ch(n, 'pan'));
   const sends = !!dest;
   const shown = sends ? sendLevel : fader;
-
   const set = (p: string, v: number | boolean) => store.set(P.ch(n, p), v);
+  const pick = () => (selected ? store.openDetail(n) : store.select(n));
 
   return (
-    <div className={'strip' + (sends ? ' sends' : '') + (selected ? ' selected' : '') + (mute ? ' muted' : '')} style={{ ['--ch-color' as string]: color }}>
-      <button type="button" className="strip-head" onClick={() => store.openDetail(n)} title="Selecionar canal">
-        <span className="strip-num">{sends ? `${n} → ${dest!.toUpperCase()}` : n}</span>
-        <span className="strip-name">{name}</span>
-      </button>
-      {sends ? (
-        <div className="strip-gain">
-          <div className="gain-read"><small>{dest!.toUpperCase()}</small></div>
-          <ToggleButton variant="plain" on={sendPre} onClick={() => store.set(P.send(n, dest!, 'pre'), !sendPre)} title="PRE / POST fader">{sendPre ? 'PRE' : 'POS'}</ToggleButton>
-        </div>
-      ) : (
-        <div className="strip-gain">
-          <div className="gain-read"><small>GAIN</small><b>{Math.round(gain)}</b><small>dB</small></div>
-          <ToggleButton variant="phantom" on={phantom} onClick={() => togglePhantom(n, name, phantom)} title="Phantom 48V">48V</ToggleButton>
-        </div>
+    <div className={'ch' + (sends ? ' aux' : '') + (selected ? ' sel' : '') + (label ? '' : ' nolab')}>
+      <div className="ch-top" />
+      <div className="ch-mid" />
+      <div className="ch-bot" />
+      {label && (
+        <button type="button" className="ch-lab" onClick={pick} title="Toque: seleciona · 2º toque: EDIT">
+          {name}
+        </button>
       )}
-      <div className="strip-ms">
-        <ToggleButton variant="mute" on={mute} onClick={() => set('mute', !mute)}>M</ToggleButton>
-        <ToggleButton variant="solo" on={solo} onClick={() => set('solo', !solo)}>S</ToggleButton>
-      </div>
-      <div className="strip-body">
-        <Meter source={`ch.${n}`} />
-        <Fader value={shown} onChange={(v) => (sends ? store.set(P.send(n, dest!, 'level'), v) : set('fader', v))} disabled={sends && !hasSend} label={`${sends ? dest!.toUpperCase() : 'Fader'} ${name}`} />
-      </div>
-      <Pan value={pan} onChange={(v) => set('pan', v)}/>
-      <div className="db-read">{fmtDb(shown)}<small> dB</small></div>
+
+      <div className="lcd cy">{fmtLcd(shown)}</div>
+      <Pan value={pan} onChange={hasPan ? (v) => set('pan', v) : undefined} disabled={!hasPan} label={`Pan ${name}`} />
+      <Btn className="b-mute" off="MUTE-SC-OFF.png" on="MUTE-SC-ON.png" active={mute} onClick={() => set('mute', !mute)} title="Mute" />
+      {sends ? (
+        <>
+          <Btn className="b-solo" off="PRE-OFF.png" on="PRE.png" active={sendPre} disabled={!hasPre} onClick={() => store.set(prePath, !sendPre)} title="PRE / POST fader" />
+          <Btn className="b-pp" off="PP-OFF.png" disabled title="POST PROC (aguardando mapeamento)" />
+        </>
+      ) : (
+        <Btn className="b-solo" off="SOLO-SC-OFF.png" on="SOLO-SC-ON.png" active={solo} disabled={!hasSolo} onClick={() => set('solo', !solo)} title="Solo" />
+      )}
+
+      <Meter source={`ch.${n}`} fader={P.ch(n, 'fader')} send={sends ? sendPath : undefined} className="m1" />
+      <MeterScale className="m1" />
+      {!sends && <GrMeter />}
+      <Fader
+        value={shown}
+        onChange={(v) => (sends ? store.set(sendPath, v) : set('fader', v))}
+        disabled={sends && !hasSend}
+        label={`${sends ? d.toUpperCase() : 'Fader'} ${name}`}
+      />
+      <div className="ch-name" onClick={pick}>{label ? `CH ${n}` : name}</div>
     </div>
   );
 }

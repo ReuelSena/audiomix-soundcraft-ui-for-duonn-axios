@@ -12,3 +12,7 @@ ui24v3-v3.5/
 
 # Capturas brutas (contêm dados de rede locais). Fixtures de teste ficam em bridge/test/fixtures/
 captura/
+referencia/
+
+# Skin UI24 (sprites/fontes da Soundcraft, só uso pessoal — gerado por ferramentas/preparar-skin-ui24.js)
+app/public/ui24/
