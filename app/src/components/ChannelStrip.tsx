@@ -1,11 +1,26 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { P } from '@axm/shared';
 import { store, useParam, useSelected, useSpec } from '../state/store.ts';
 import { fmtLcd } from '../state/taper.ts';
 import { Btn } from './Btn.tsx';
 import { Fader } from './Fader.tsx';
 import { GrMeter, Meter, MeterScale } from './Meter.tsx';
-import { Pan } from './Pan.tsx';
+import { Pan, fmtPan } from './Pan.tsx';
+
+const PAN_LCD_MS = 1300;
+
+/** Enquanto o pan é arrastado (e ~1,3 s depois) o LCD do strip mostra o pan, como na UI24. */
+export function usePanLcd(): [boolean, () => void] {
+  const [on, setOn] = useState(false);
+  const t = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
+  const touch = () => {
+    setOn(true);
+    if (t.current) clearTimeout(t.current);
+    t.current = setTimeout(() => setOn(false), PAN_LCD_MS);
+  };
+  return [on, touch];
+}
 
 interface Props {
   n: number;
@@ -35,6 +50,7 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
   const sends = !!dest;
   const shown = sends ? sendLevel : fader;
   const set = (p: string, v: number | boolean) => store.set(P.ch(n, p), v);
+  const [panLcd, touchPan] = usePanLcd();
   const pick = () => (selected ? store.openDetail(n) : store.select(n));
 
   return (
@@ -48,8 +64,8 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
         </button>
       )}
 
-      <div className="lcd cy">{fmtLcd(shown)}</div>
-      <Pan value={pan} onChange={hasPan ? (v) => set('pan', v) : undefined} disabled={!hasPan} label={`Pan ${name}`} />
+      <div className="lcd cy">{panLcd ? fmtPan(pan) : fmtLcd(shown)}</div>
+      <Pan value={pan} onChange={hasPan ? (v) => set('pan', v) : undefined} disabled={!hasPan} label={`Pan ${name}`} onTouch={touchPan} />
       <Btn className="b-mute" off="MUTE-SC-OFF.png" on="MUTE-SC-ON.png" active={mute} onClick={() => set('mute', !mute)} title="Mute" />
       {sends ? (
         <>

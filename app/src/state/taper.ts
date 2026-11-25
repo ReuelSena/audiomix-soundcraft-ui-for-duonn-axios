@@ -44,7 +44,8 @@ export function fmtDb(db: number | undefined, digits = 1): string {
 /** Formato do LCD da UI24: "-0.6 dB", "-21 dB", "-∞". */
 export function fmtLcd(db: number | undefined): string {
   if (db === undefined || Number.isNaN(db)) return '--';
-  if (!Number.isFinite(db)) return '-∞';
+  // a fonte LED não tem o glifo ∞; "oo" nela fica igual ao "-∞" do LCD da UI24
+  if (!Number.isFinite(db)) return '-oo';
   const a = Math.abs(db);
   const s = a >= 10 ? Math.round(db).toString() : db.toFixed(1);
   return `${s} dB`;

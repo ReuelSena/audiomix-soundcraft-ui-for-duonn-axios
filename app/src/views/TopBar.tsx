@@ -45,7 +45,6 @@ export function TopBar({ view, onView, editColor }: { view: View; onView: (v: Vi
       <Btn
         className={'tb-rw' + (write ? '' : ' ro')}
         off="SO-M-BTN-OFF.png"
-        on="SO-M-BTN-TUR.png"
         active={write}
         disabled={!status}
         onClick={toggleWrite}
@@ -53,7 +52,7 @@ export function TopBar({ view, onView, editColor }: { view: View; onView: (v: Vi
       >
         {write ? 'ESCRITA' : <>SÓ LEITURA</>}
       </Btn>
-      <Btn className="tb-panic" off="SO-M-BTN-RED.png" onClick={() => store.panic()} title="PANIC: muta o MAIN">PANIC</Btn>
+      <Btn className="tb-panic" off="SO-M-BTN-OFF.png" onClick={() => store.panic()} title="PANIC: muta o MAIN">PANIC</Btn>
 
       <button type="button" className="tb-lcd" style={{ backgroundImage: bg('TOPNAV-LED.png') }} onClick={() => store.toggleSource()} title="Alternar entre ponte real e simulador">
         <span>{lcd}</span>

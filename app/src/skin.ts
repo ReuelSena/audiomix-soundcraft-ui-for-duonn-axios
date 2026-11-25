@@ -7,7 +7,7 @@ export const bg = (name: string) => `url("${img(name)}")`;
 const PRELOAD = [
   'MUTE-SC-ON.png', 'SOLO-SC-ON.png', 'PRE.png', 'M-MUTE-ON.png', 'M-SOLO-ON.png', 'SO-S-RED.png',
   'MIX_B100.png', 'EDT-ON.png', 'AUX-BTN_Y1.png', 'FXS-ON.png', 'SETTINGS-ON.png', 'TV-ON.png',
-  'C-AUX-TOP-UPD.png', 'FADER_YELLOW.png', 'FADER_BLUE.png', 'FADER-RED2.png', 'SO-M-BTN-TUR.png',
+  'C-AUX-TOP-UPD.png', 'FADER_YELLOW.png', 'FADER_BLUE.png', 'FADER-RED2.png', 'SO-M-BTN-OFF.png',
   '48V-ON.png', 'PI-ON.png', 'HIZ-ON2.png', 'SLIDER_SILVER_H.png', 'PP-ONW.png', 'PEAK-ON.png',
 ];
 export function preloadSkin() {
