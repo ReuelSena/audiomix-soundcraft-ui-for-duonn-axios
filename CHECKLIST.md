@@ -3,7 +3,7 @@
 Atualizar a cada avanço. `[x]` feito · `[~]` em andamento · `[ ]` pendente · `[!]` bloqueado.
 Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente responsável entre colchetes: **[S]** Sonnet 5.5 medium · **[O]** Opus 5.5 medium · **[U]** usuário com a mesa · **[Orq]** orquestrador.
 
-## ▶ FASE ATUAL: F5 passo 1 (ponte somente-leitura na mesa real) · F1 sessões [U] · F4 telas
+## ▶ FASE ATUAL: F1 (mapeamento) — ver "RETOMADA" no fim deste arquivo
 
 ## F0 — Fundação
 - [x] Plano copiado para `contexto/08-plano-app.md` e indexado [Orq]
@@ -16,8 +16,8 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
 ## F1 — Mapeamento completo
 - [x] `ferramentas/dump-axios.js` (snapshot de todos os IDs + diff) e `mapear-axios.js` registrando todos os CMDs [S]
 - [x] Roteiros de captura por área [Orq] (contexto/09) → sessões com a mesa [U]:
-  - [ ] EQ · [ ] Gate · [ ] Comp · [ ] AUX masters/sends · [ ] FX · [ ] DCA + mute groups
-  - [ ] Main/link · [ ] Cenas · [ ] Nomes/cores/solo · [ ] Meters por canal
+  - [x] EQ (bandas, bypass, filtro, slope decifrados; falta 12 dB Bessel/LR) · [x] Gate · [x] Comp · [~] AUX masters/sends (fader+mute ok; nome pendente) · [~] FX (tipo, params Room, retorno fader/mute FX1, fader FX2) · [~] DCA ✔ (fader, ON, atribuição) · [x] mute groups
+  - [x] Main (fader L/R, mute, link) — falta link de canais (ch1&2) · [!] Cenas (não são registradores; precisa capturar frames de comando) · [ ] Nomes/cores · [x] Solo · [ ] Meters por canal
 - [ ] Análise de comandos desconhecidos (`04`, `2e`, `71`) e WASM se necessário [O]
 - [ ] `params.ts` completo + `contexto/06` atualizado [O]
 
@@ -56,3 +56,13 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
 - [x] Protocolo decifrado: WS binário `ws://axios16e:8088/`, CRC-16/MODBUS, READ/WRITE/NOTIFY (8.624/8.624 frames)
 - [x] Regra de canais `base + (n−1)×62`; fader `1200+10×dB`; mute 0=mutado; gain dB; phase 0=invertido; delay 0,1 ms (400 = 40,0 ms ✔); send bit15=PRE
 - [ ] Pendentes de confirmação: solo real, pan centro, sends AUX2-8/FX/Main (→ F1)
+
+---
+## RETOMADA (estado em 2026-11-26)
+**Mesa:** modo Station, IP `192.168.0.12` (ws://192.168.0.12:8088/, Host/Origin axios16e). PC e mesa na mesma rede, PC com internet.
+**Método que funciona:** `node ferramentas/snapshot-axios.js A.json` → usuário muda UM controle na mesa → `snapshot-axios.js B.json` → `node ferramentas/diff-snapshots.js A.json B.json`. (~1 min por snapshot, 0x0000-0x0fff; só leitura.) Resultados documentados em `contexto/06-protocolo-binario.md`.
+**Mapeado (CH1 + 62/canal salvo indicação):** EQ, Gate, Comp, sends AUX/FX/Main, solo, AUX masters (stride 109), Main (fader/mute/link), DCA (stride 9, fader/ON/máscara de canais), mute groups (stride 5), FX1/FX2 (tipo, fader, mute FX1, params do REVERB ROOM).
+**Pendentes F1:** cenas (não são registradores → capturar frames de comando com `ferramentas/mapear-axios.js` ao salvar/chamar cena; decifrar cmds `04`,`2e`,`71`), nomes e cores (provável texto), link de canais (CH1&2), meters, escalas dos demais efeitos FX, mute FX2/tipo FX2 (0xba8 = 17?), Bessel/LR 12 dB, bits CH3-16 nas máscaras.
+**Pendente código:** `bridge/src/drivers/axios/params.ts` ainda só tem fader/mute/pan/gain/sends — incluir EQ/Gate/Comp/solo/AUX/Main/DCA/mute groups/FX conforme contexto/06 (FX1/FX2 send IDs já corrigidos para 0x59/0x5a). Depois: F5 ponte somente-leitura na mesa real (IP 192.168.0.12).
+**Estado de teste a restaurar NA MESA (mexido durante os testes):** CH1: EQ/gate/comp com valores de teste (use RESET), solo off; sends CH1 AUX1-8/FX1-2 em −10 dB e Main L/R CH1 −10; AUX1 e AUX2 fader −10; Main L/R fader −5 dB e MUTADO (link off); DCA1 ON −10 com CH1+CH2, DCA2 −10; mute groups 1 e 2 mutados com CH1 neles; FX1 tipo ROOM duração 4,0 s fader −10 mutado; FX2 fader −10; cenas 1 e 2 sobrescritas.
+**Git:** nada commitado desta sessão (docs em contexto/06, CHECKLIST, ferramentas novas, correção FX em params.ts/proto.ts/test).

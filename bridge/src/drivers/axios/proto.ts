@@ -85,7 +85,7 @@ export const CH_BASE = {
   mute: 0x4a,
   pan: 0x4b,
   fader: 0x4c,
-  send_aux1: 0x4d, // aux8 = 0x54; fx1/fx2 = 0x55/0x56
+  send_aux1: 0x4d, // aux8 = 0x54; fx1/fx2 = 0x59/0x5a ; main L/R = 0x55/0x56 (confirmado)
   delay: 0x5c,
 } as const;
 export type ChParam = keyof typeof CH_BASE;

@@ -34,8 +34,8 @@ const boolSpec = (path: string, extra: Partial<ParamSpec> = {}): ParamSpec => ({
 const SEND_DESTS_ID: [string, number, boolean][] = [
   ['aux1', 0x4d, false],
   ...[2, 3, 4, 5, 6, 7, 8].map((n, i): [string, number, boolean] => [`aux${n}`, 0x4e + i, true]),
-  ['fx1', 0x55, true],
-  ['fx2', 0x56, true],
+  ['fx1', 0x59, true],
+  ['fx2', 0x5a, true],
 ];
 
 for (let n = 1; n <= NCH; n++) {

@@ -66,7 +66,7 @@ Implementação de referência: [ferramentas/axios-proto.js](../ferramentas/axio
 - Mute reconfirmado no HAR: cliente enviou `0x004a` 0→1→0→1 (mutar/desmutar) e `0x0088` 0→1.
 - **Solo NÃO aparece como WRITE no HAR** (só mute/fader/`0x0ce5`). Solo fica laranja quando ativo. Pistas: solo pode ser comando local/outro CMD (o cliente enviou `04 04` 48×, não decifrado) ou o ID global `0x0ce5` (0/1, sessão 1 do HAR — perguntar ao usuário o que foi clicado).
 - Delay: fim de curso = 400; display tem 1 casa decimal ("0.0ms") ⇒ provável 0,1 ms/unidade (400 = 40,0 ms). Confirmar lendo o valor máximo na tela.
-- Sequência de sends provável: AUX1-8 = `0x4d..0x54`, FX1-2 = `0x55/0x56`, MAIN L/R = `0x57/0x58`. Os "solo" `0x57/0x58` (valor 1200) são **provavelmente os sends MAIN L/R** (no print estão no fundo à direita = 0 dB), não o solo. Solo real ainda não achado.
+- **Sends (confirmado S4, 2026-11-26, dump-2026-11-26-01-43-17):** AUX1-8 = `0x4d..0x54`, MAIN L/R = `0x55/0x56` (send do canal ao Main), FX1/FX2 = `0x59/0x5a`. `0x57/0x58/0x5b` ainda sem função conhecida (solo real ainda não achado). Valor: `1200+10×dB` (0 = −∞); bit15 = PRE (0x844c = −10 dB PRE). Todos os sends nascem em 0 (−∞), exceto Main L/R que nasce em 1200 (0 dB).
 - Conexão: caiu ~3× em 7 min (ECONNRESET / EHOSTUNREACH) mesmo com heartbeat; reconexão automática funcionou em ~4–10 s. EHOSTUNREACH = PC perdeu o WiFi da mesa → preferir cabo/Station.
 
 - A mesa repete o mesmo NOTIFY várias vezes (~5×); ignorar duplicatas.
@@ -79,3 +79,109 @@ Implementação de referência: [ferramentas/axios-proto.js](../ferramentas/axio
 - Escala do fader → dB (ler valor mostrado no app em 3–4 posições).
 - Quais IDs de meter correspondem a quais canais.
 - Teste de escrita controlado (1 comando, canal sem som) para confirmar que um cliente externo pode escrever.
+
+## EQ paramétrico por canal (F1/S1, 2026-11-25, mesa em 192.168.0.12)
+Bloco EQ do canal n: IDs absolutos da tabela abaixo (CH1) + (n-1)×62. **Correção:** `0x5e..0x63` é o COMP (não EQ); o EQ começa em `0x64` (bypass). Offsets "+N" abaixo são relativos a 0x5e. Confirmado cruzando snapshot com print da tela (CH1) e conferindo CH2/CH3 (mesmos offsets, valores default).
+
+| Offset (CH1 ID) | Valor CH1 | Tela | Decodificação |
+|---|---|---|---|
+| +8 (0x66) | 20 | HP filtro/slope | código do filtro HP (Butterworth 24 dB = 20?) — **confirmar** |
+| +9 (0x67) | 0x8161 | HP 35,3 Hz | bit15 = flag (ligado?) · `(v & 0x7fff)/10` Hz |
+| +10 (0x68) | 21 | LP filtro/slope | código do filtro LP — **confirmar** |
+| +11 (0x69) | 12480 | LP 12,5 kHz | Hz direto (12480 → exibido 12,5k) |
+| +12 (0x6a) | 7 | LOW tipo | tipo da banda (7 nas 4 bandas) — **confirmar** |
+| +13 (0x6b) | 0x8206 (33286) | LOW 51,8 Hz | bit15 flag · `(v & 0x7fff)/10` Hz |
+| +14 (0x6c) | 506 | LOW +0,6 dB | `(v−500)/10` dB |
+| +15 (0x6d) | 100 | LOW Q 1,00 | `v/100` |
+| +16..19 (0x6e..0x71) | 7, 427, 558, 100 | L MID 427 Hz, +5,8 dB, Q 1,00 | tipo · Hz direto · gain · Q |
+| +20..23 (0x72..0x75) | 7, 3135, 451, 100 | H MID 3,13 kHz, −4,9 dB, Q 1,00 | idem |
+| +24..27 (0x76..0x79) | 7, 12178, 549, 100 | HIGH 12,2 kHz, +4,9 dB, Q 1,00 | idem |
+| +28..31 (0x7a..0x7d) | 7, 20000, 500, 100 | (sem controle na tela) | possível 5ª banda/reserva |
+
+- Freq das bandas: LOW usa décimos de Hz com bit15 (0x6b); L MID/H MID/HIGH em Hz direto. HP também em décimos com bit15.
+- Pendente de captura: BYPASS (`0x64`/`0x65`, valores 1/1?), RESET, tipo de filtro (Butterworth/…), slope (24 dB), Q mín/máx, faixas de freq.
+
+### EQ — confirmado na sessão 2 (captura/dump-2026-11-26-01-19-30)
+- **BYPASS** = `base+6` (CH1 `0x64`): `1` = EQ ativo, `0` = BYPASS ligado.
+- **RESET** não tem ID próprio: grava os defaults (HP freq `0x80c4`=19,6 Hz = "OFF", filtro HP=20, bandas 80/400/2500/12000, 0 dB, Q 1,00).
+- **Filtro+slope HP** (`base+8`, CH1 `0x66`) e **LP** (`base+10`, CH1 `0x68`) = um código só:
+
+| Filtro | slope | HP | LP |
+|---|---|---|---|
+| Butterworth | 12 dB | 10 | 9 |
+| Butterworth | 24 dB | 20 | 21 |
+| Bessel | 24 dB | 22 | 23 |
+| Linkwitz-Riley | 24 dB | 24 | 25 |
+
+  Padrão: HP/LP 24 dB = 20/21 + 2 por tipo (Bessel +2, LR +4). 12 dB só visto com Butterworth (10/9). Bessel/LR em 12 dB e 6/18 dB: não testados.
+- HP/LP "OFF" na tela = frequência no mínimo/máximo padrão (HP 19,6 Hz, LP ~20,6 kHz), não há flag de ligado. O bit15 nas freqs (`0x8000|décimos de Hz`) **não** é "ligado" (aparece no default também) — tratar só como modo "décimos de Hz".
+
+## Gate e Comp por canal (F1/S2, 2026-11-26) — IDs do CH1, +62 por canal
+Confirmado por diff (captura/dump-2026-11-26-01-27-28 + snapshot completo). Obs.: o dump rodou em 0x50-0xd0, então o Gate (0x42-0x47) só foi achado comparando snapshots completos.
+
+**Comp** (`0x5d..0x63`)
+| ID | Param | Decodificação |
+|---|---|---|
+| 0x5d | ON | 1 = ligado, 0 = desligado |
+| 0x5e | Ratio | `v/100` (100 = 1:1, 250 = 1:2.5) |
+| 0x5f | Attack | `v/10` ms (100 = 10,0 ms; 2293 = 229,3 ms) |
+| 0x60 | Release | `v/10` ms (5000 = 500 ms; 19461 = 1946 ms) |
+| 0x61 | Threshold | `-((v & 0x7fff)/10)` dB (0 = 0,0 dB; 0x8154 = −34,0 dB) — bit15 provavelmente = sinal/modo décimos |
+| 0x62 | ? | sempre 0 (não mexido; talvez knee) |
+| 0x63 | Gain (makeup) | `(v−1200)/10` dB (1249 = +4,9 dB) |
+- RESET = grava defaults (ratio 100, attack 100, release 5000, thr 0, gain 1200).
+
+**Gate** (`0x42..0x47`)
+| ID | Param | Decodificação |
+|---|---|---|
+| 0x42 | ON | 1 = ligado, 0 = desligado (confirmado) |
+| 0x43 | Threshold | `−v` dB (80 = −80 dB, 20 = −20 dB) |
+| 0x44 | ? | 128 constante (talvez range/depth) — confirmar |
+| 0x45 | Attack | ms direto (3 → 95) |
+| 0x46 | Decay | multiplicador `x` direto (2 → 16 = "x16") |
+| 0x47 | Hold | ms direto (0 → 804) |
+- Confirmado (dump-2026-11-26-01-39-31): ON em 0x42; threshold −60 → 60; decay x4 → 4; hold 98 ms → 98; RESET = threshold 80, attack 3, decay 2, hold 0. Pendente: 0x44 (128 fixo, nunca mudou).
+
+## AUX masters (F1/S4 rodada 2, 2026-11-26) — por diff de snapshots completos
+- **Fader master AUX n** = `0x68c + (n−1)×109` (AUX1 `0x68c`, AUX2 `0x6f9`, … AUX8 `0x987`). Escala `1200+10×dB` (0 = −∞); AUX novos nascem em 0 (−∞).
+- **Mute AUX n** = fader + 2 (AUX1 `0x68e`): 0 = mutado, 1 = ativo.
+- **Stride 109** (cada AUX tem strip completa: comp em `0x692..0x697` no AUX1 — ordem on/ratio/attack/release/thr/gain —, EQ a partir de `0x69c`). Não confirmado AUX a AUX além de fader/mute.
+- **Hipótese:** `0x9f4` (stride seguinte, valor 1200 = 0 dB) = strip do **MAIN**. Confirmar.
+- `0x68d` (valor 1, fader+1) e `0x68f` (0, fader+3) sem função conhecida (pan/solo?).
+- Nome do AUX: não achado em registrador (provavelmente texto, fora do modelo u16) — pendente.
+
+### MAIN (S4/Main, 2026-11-26)
+- **Fader Main L** = `0x09f4` (confirmado: −10 dB → 1100). **Main R** = `0x0a61` (= L + 109, ainda 1200; só L mudou, então o link L&R estava desligado no momento).
+- Mute Main = fader + 2 (por analogia aos AUX; não testado).
+- Próximo ID de strip (`0x0ace`) tem outro padrão (100, 1200, 0, 0) — sem função conhecida.
+- **Confirmado (snapshot com link+fader −5+mute):** mute Main L = `0x09f6`, Main R = `0x0a63` (0 = mutado). Com LINK ligado, o fader R acompanha o L (ambos 1150 = −5 dB) e o mute vale para os dois. **LINK L&R do Main = `0x0bf0`** (16 = ligado, 0 = desligado) — confirmado isolando.
+
+## SOLO por canal (S9, 2026-11-26) — confirmado
+- Solo do canal n = par `0x57`/`0x58` (+62 por canal): **1200 (0 dB) = solo ligado, 0 = desligado**. Os dois mudam juntos (provável envio ao bus de solo L/R).
+- Ler solo = `0x57 !== 0`. Escrever: gravar 1200 nos dois IDs (ligar) ou 0 (desligar) — **testar escrita antes de liberar**.
+
+## DCA (S6, 2026-11-26)
+- DCA da mesa não tem mute: só **ON/OFF** (tela: botão OFF/ON sob o EDIT).
+- **DCA1 fader** = `0x0bcc` (`1200+10×dB`; 1100 = −10 dB). **DCA1 ON** = `0x0bcb` (fader−1): 1 = ON, 0 = OFF.
+- **Stride 9**: DCA n fader = `0x0bcc + 9×(n−1)` (DCA2 = `0x0bd5` confirmado), ON = fader−1. Cada DCA tem 7 palavras após o fader (todas 0), possível máscara de atribuição de canais — pendente.
+- **Atribuição de canais** = máscara de bits em `fader+3` (DCA1 `0x0bcf`): bit0 = CH1, bit1 = CH2 … (CH1 → 1, CH1+CH2 → 3). Para DCA n: `0x0bcf + 9×(n−1)`. Bits dos CH3-16 por analogia (não testado). Palavras restantes (fader+1,+2,+4..+7) sem função conhecida.
+
+## Mute groups (S6, 2026-11-26)
+- **Estado do mute group** = `0x0bf1` (ao lado do LINK do Main `0x0bf0`): grupo 1 ligado → 1. Provável máscara de bits (bit n−1 = grupo n) — confirmar com o grupo 2.
+- **Membros do grupo** (máscara de canais, bit0 = CH1): grupo 1 = `0x0bf2` (CH1 → 1), grupo 2 = `0x0bf7` (CH1 → 1) → **stride 5** (`0x0bf2 + 5×(g−1)`). As palavras entre eles (`0x0bf3..0x0bf6`) sem função conhecida (talvez AUX/DCA/outras máscaras).
+- **Estado do grupo g** = `0x0bf1 + 5×(g−1)` (grupo 2 = `0x0bf6` confirmado; 1 = mutado). Membros = estado+1. Ao mutar o grupo com o CH1 já atribuído, o mute do canal (`0x4a`) também foi a 0 (a mesa propaga ao alternar o grupo). Atribuir um canal a um grupo JÁ mutado não alterou o `0x4a`.
+
+## FX (S5, 2026-11-26)
+- **Tipo do FX1** = `0x0b7b`: 1..16 na ordem da tela (1 REVERB HALL, 2 REVERB ROOM, 3 REVERB PLATE, 4 REVERB VOCAL1, 5 REVERB VOCAL2, 6 VOCAL ECHO1, 7 VOCAL ECHO2, 8 DELAY1, 9 DELAY2, 10 MOD.DELAY, 11 REVERB GATE, 12 PITCH CHANGE, 13 CHORUS, 14 PHASER, 15 FLANGE, 16 TREMOLO). Trocar o tipo zera `0x0b7c` (30 → 0): parâmetros do bloco são reescritos com o tipo.
+- Bloco FX1 provável `0x0b7b..0x0b87` (tipo + parâmetros); **FX2 provável em `0x0ba8`** (valor 17, stride 45) — a confirmar.
+- Espelhos de "FX em edição" (não escrever): `0x0c19` (tipo), `0x0cec`/`0x0ced` (parâmetros).
+- Pendente: parâmetros por tipo (nome, escala, faixa), retorno fader/mute do FX1/FX2, confirmar FX2.
+- **REVERB ROOM (tipo 2):** parâmetro 1 PREDELAY = `0x0b7c` (0 ms, ms direto); parâmetro 2 DURATION = `0x0b7d` = `v/10` s (40 = 4,0 s; default 78 = 7,8 s). Regra: parâmetro k do FX1 = `0x0b7b + k`; semântica/escala depende do tipo.
+- **Fader do FX1 (retorno)** = `0x0b53` (`1200+10×dB`; 1100 = −10 dB). **Mute FX1** = `0x0b54` (fader+1; 0 = mutado, 1 = ativo). Atenção: diferente dos canais/AUX/Main (mute = fader+2). FX2 e solo do FX: pendentes.
+- **FX2** (stride 45 confirmado): fader `0x0b80` (= 0x0b53 + 45; 1100 = −10 dB), mute provável `0x0b81`, tipo provável `0x0ba8` (valor 17 no estado atual — a lista do FX2 pode usar outra numeração, ex. 17..32; conferir na tela), parâmetros `0x0ba8 + k`.
+- Pendente FX: tipo/parâmetros do FX2, escalas dos demais tipos de efeito, mute FX2 (não testado).
+
+## Cenas (S8, 2026-11-26) — resultado negativo
+- Salvar cena 1 e cena 2 **não alterou nenhum registrador** em 0x0000–0x0fff (só o ruído `0x33`/`0xce0`). 0x1000–0x2fff respondem tudo 0.
+- Conclusão: o "número da cena atual" e o salvar/chamar cena não são registradores u16 legíveis por READ. Provável comando próprio do protocolo (cmds `04`, `2e`, `71` ainda sem decifrar) ou texto `CMD=SCENE...`.
+- Próximo passo: capturar o tráfego do app oficial (HAR/`mapear-axios.js`) ao salvar/chamar cena, olhando frames que NÃO são READ/WRITE/NOTIFY.

@@ -37,7 +37,7 @@ describe('conversores', () => {
     expect(get('ch.1.send.aux1.level').tentative).toBeUndefined();
     expect(get('ch.1.send.aux2.level').tentative).toBe(true);
     expect(get('ch.1.send.aux2.level').id).toBe(0x4e);
-    expect(get('ch.2.send.fx2.pre').id).toBe(0x56 + 62);
+    expect(get('ch.2.send.fx2.pre').id).toBe(0x5a + 62);
   });
 });
 

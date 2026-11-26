@@ -65,7 +65,7 @@ const CH_BASE = {
   mute: 0x4a,      // 0 = MUTADO, 1 = ativo
   pan: 0x4b,       // 0..200 (esq..dir)
   fader: 0x4c,     // 1200 + 10*dB (0 = -inf, 1300 = +10 dB)
-  send_aux1: 0x4d, // ..aux8 = 0x54 ; fx1/fx2 = 0x55/0x56 ; main L/R = 0x57/0x58 (hipótese)
+  send_aux1: 0x4d, // ..aux8 = 0x54 ; fx1/fx2 = 0x59/0x5a ; main L/R = 0x55/0x56 (confirmado)
   delay: 0x5c,     // 0..400 (fim de curso = 400; unidade provável 0,1 ms => 40,0 ms; confirmar)
 };
 const chId = (ch, param) => CH_BASE[param] + (ch - 1) * CH_STRIDE;
