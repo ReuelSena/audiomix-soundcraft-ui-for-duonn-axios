@@ -276,7 +276,7 @@ function SendCol({ n, dest }: { n: number; dest: string }) {
     <div className="scol">
       <div className="lcd sm cy">{fmtLcd(level)}</div>
       <div className="scol-b"><Btn className="b-smute" off="MUTE-SC-OFF.png" disabled title="Mute do send (aguardando mapeamento)" /></div>
-      <div className="scol-f"><Fader value={level} onChange={(v) => store.set(lv, v)} cap={fxd ? 'blue' : 'yellow'} label={`Send ${dest}`} /></div>
+      <div className="scol-f"><Fader value={level} maxDb={0} onChange={(v) => store.set(lv, v)} cap={fxd ? 'blue' : 'yellow'} label={`Send ${dest}`} /></div>
       <div className="scol-b"><Btn className="b-spre" off="PRE-OFF.png" on="PRE.png" active={pre} disabled={!hasP} onClick={() => store.set(pr, !pre)} title="PRE / POST fader" /></div>
       <div className="scol-l">{dest.replace(/(\D+)(\d+)/, '$1 $2').toUpperCase()}<Tent path={pr} /></div>
     </div>

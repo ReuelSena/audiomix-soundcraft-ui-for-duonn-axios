@@ -83,6 +83,7 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
         value={shown}
         onChange={(v) => (sends ? store.set(sendPath, v) : set('fader', v))}
         disabled={sends && !hasSend}
+        maxDb={sends ? 0 : undefined}
         label={`${sends ? d.toUpperCase() : 'Fader'} ${name}`}
       />
       <div className="ch-name" onClick={pick}>{label ? `CH ${n}` : name}</div>

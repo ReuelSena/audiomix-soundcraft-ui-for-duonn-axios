@@ -8,6 +8,8 @@ export interface ParamEntry {
   spec: ParamSpec;
   /** Mapeamento por hipótese, ainda não confirmado na mesa. */
   tentative?: boolean;
+  /** IDs extras gravados junto com o principal (ex.: solo = 0x57+0x58, Main L+R). */
+  alsoWrite?: number[];
   toNeutral(raw: number): ParamValue;
   /** currentRaw = valor cru atual do ID (necessário p/ sends, que compartilham o ID). */
   toRaw(value: ParamValue, currentRaw?: number): number;
@@ -30,6 +32,53 @@ const levelSpec = (path: string): ParamSpec => ({
   path, kind: 'level', min: -80, max: 10, step: 0.1, unit: 'dB', allowNegInf: true,
 });
 const boolSpec = (path: string, extra: Partial<ParamSpec> = {}): ParamSpec => ({ path, kind: 'bool', ...extra });
+
+const withGroup = (s: ParamSpec, group: string): ParamSpec => ({ ...s, group });
+const hz10 = (r: number) => (r & 0x7fff) / 10; // décimos de Hz (bit15 = modo)
+const toHz10 = (hz: number) => 0x8000 | clamp(Math.round(hz * 10), 0, 0x7fff);
+const t = (b: boolean) => (b ? { tentative: true as const } : {});
+
+/** Enum: código cru ⇄ rótulo. Código desconhecido vira "#código". */
+function addEnum(path: string, id: number, codes: [string, number][], group: string, tentative = false) {
+  add({
+    path, id, ...t(tentative),
+    spec: withGroup({ path, kind: 'enum', options: codes.map((c) => c[0]) }, group),
+    toNeutral: (r) => codes.find((c) => c[1] === r)?.[0] ?? `#${r}`,
+    toRaw: (v) => codes.find((c) => c[0] === v)?.[1] ?? Number(String(v).replace('#', '')),
+  });
+}
+function addBool(
+  path: string, id: number, on: (r: number) => boolean, toRaw: (b: boolean, cur: number) => number,
+  group: string, tentative = false, extra: Partial<ParamEntry> = {},
+) {
+  add({
+    path, id, ...t(tentative), ...extra,
+    spec: withGroup(boolSpec(path), group), toNeutral: on, toRaw: (v, cur = 0) => toRaw(!!v, cur),
+  });
+}
+function addLevel(path: string, id: number, group: string, tentative = false, extra: Partial<ParamEntry> = {}, maxDb = 10) {
+  add({
+    path, id, ...t(tentative), ...extra,
+    spec: withGroup({ ...levelSpec(path), max: maxDb }, group), toNeutral: (r) => faderToDb(r), toRaw: (v) => levelToRaw(Math.min(maxDb, num(v))),
+  });
+}
+/** Escala linear: neutro = (raw − off)/div. */
+function addLinear(path: string, id: number, spec: Omit<ParamSpec, 'path'>, group: string, div: number, off = 0, tentative = false) {
+  add({
+    path, id, ...t(tentative),
+    spec: withGroup({ path, ...spec }, group),
+    toNeutral: (r) => (r - off) / div,
+    toRaw: (v) => clamp(Math.round(num(v) * div + off), 0, 0xffff),
+  });
+}
+/** Bit do canal n numa máscara (bit0 = CH1). */
+const maskBool = (path: string, id: number, n: number, tentative: boolean) =>
+  addBool(path, id, (r) => (r & (1 << (n - 1))) !== 0, (b, cur) => (b ? cur | (1 << (n - 1)) : cur & ~(1 << (n - 1))), 'assign', tentative);
+
+const HP_CODES: [string, number][] = [['BW12', 10], ['BW24', 20], ['BESSEL24', 22], ['LR24', 24]];
+const LP_CODES: [string, number][] = [['BW12', 9], ['BW24', 21], ['BESSEL24', 23], ['LR24', 25]];
+const FX_TYPES = ['REVERB HALL', 'REVERB ROOM', 'REVERB PLATE', 'REVERB VOCAL1', 'REVERB VOCAL2', 'VOCAL ECHO1',
+  'VOCAL ECHO2', 'DELAY1', 'DELAY2', 'MOD.DELAY', 'REVERB GATE', 'PITCH CHANGE', 'CHORUS', 'PHASER', 'FLANGE', 'TREMOLO'];
 
 const SEND_DESTS_ID: [string, number, boolean][] = [
   ['aux1', 0x4d, false],
@@ -78,15 +127,82 @@ for (let n = 1; n <= NCH; n++) {
     toNeutral: (r) => r / 10, toRaw: (v) => clamp(Math.round(num(v) * 10), 0, 400),
   });
 
+  // ---- Solo (par 0x57/0x58: 1200 = ligado, 0 = desligado) ----
+  addBool(p('solo'), 0x57 + off, (r) => r !== 0, (b) => (b ? 1200 : 0), 'input', true, { alsoWrite: [0x58 + off] });
+
+  // ---- Send ao Main L/R (só nível; PRE não confirmado) ----
+  addLevel(p('send.mainl.level'), 0x55 + off, 'send', true);
+  addLevel(p('send.mainr.level'), 0x56 + off, 'send', true);
+
+  // ---- Gate (0x42..0x47) ----
+  const g = (s: string) => p(`gate.${s}`);
+  addBool(g('on'), 0x42 + off, (r) => r === 1, (b) => (b ? 1 : 0), 'gate');
+  add({
+    path: g('threshold'), id: 0x43 + off,
+    spec: withGroup({ path: g('threshold'), kind: 'level', min: -80, max: 0, step: 1, unit: 'dB' }, 'gate'),
+    toNeutral: (r) => -r, toRaw: (v) => clamp(Math.round(-num(v)), 0, 80),
+  });
+  addLinear(g('attack'), 0x45 + off, { kind: 'time', min: 0, max: 1000, step: 1, unit: 'ms' }, 'gate', 1);
+  addLinear(g('decay'), 0x46 + off, { kind: 'ratio', min: 1, max: 64, step: 1, unit: '' }, 'gate', 1, 0, true); // multiplicador "xN"
+  addLinear(g('hold'), 0x47 + off, { kind: 'time', min: 0, max: 2000, step: 1, unit: 'ms' }, 'gate', 1);
+
+  // ---- Comp (0x5d..0x63) ----
+  const c = (s: string) => p(`comp.${s}`);
+  addBool(c('on'), 0x5d + off, (r) => r === 1, (b) => (b ? 1 : 0), 'comp');
+  addLinear(c('ratio'), 0x5e + off, { kind: 'ratio', min: 1, max: 100, step: 0.1, unit: ':1' }, 'comp', 100);
+  addLinear(c('attack'), 0x5f + off, { kind: 'time', min: 0.1, max: 3000, step: 0.1, unit: 'ms' }, 'comp', 10);
+  addLinear(c('release'), 0x60 + off, { kind: 'time', min: 1, max: 5000, step: 1, unit: 'ms' }, 'comp', 10);
+  add({
+    path: c('threshold'), id: 0x61 + off,
+    spec: withGroup({ path: c('threshold'), kind: 'level', min: -80, max: 0, step: 0.1, unit: 'dB' }, 'comp'),
+    toNeutral: (r) => -((r & 0x7fff) / 10),
+    toRaw: (v) => { const x = clamp(Math.round(-num(v) * 10), 0, 0x7fff); return x === 0 ? 0 : 0x8000 | x; },
+  });
+  addLinear(c('gain'), 0x63 + off, { kind: 'gain', min: 0, max: 30, step: 0.1, unit: 'dB' }, 'comp', 10, 1200);
+
+  // ---- EQ (0x64..0x79) ----
+  addBool(p('eq.on'), 0x64 + off, (r) => r === 1, (b) => (b ? 1 : 0), 'eq'); // 0 = BYPASS
+  const e = (s: string) => p(`eq.${s}`);
+  addEnum(e('hp.type'), 0x66 + off, HP_CODES, 'eq');
+  add({
+    path: e('hp.freq'), id: 0x67 + off,
+    spec: withGroup({ path: e('hp.freq'), kind: 'freq', min: 19.6, max: 600, step: 0.1, unit: 'Hz' }, 'eq'),
+    toNeutral: hz10, toRaw: (v) => toHz10(num(v)),
+  });
+  addEnum(e('lp.type'), 0x68 + off, LP_CODES, 'eq');
+  addLinear(e('lp.freq'), 0x69 + off, { kind: 'freq', min: 1000, max: 20600, step: 10, unit: 'Hz' }, 'eq', 1);
+  const bands: [string, number][] = [['low', 0x6a], ['lmid', 0x6e], ['hmid', 0x72], ['high', 0x76]];
+  for (const [b, base] of bands) {
+    if (b === 'low') {
+      add({
+        path: e('low.freq'), id: base + 1 + off,
+        spec: withGroup({ path: e('low.freq'), kind: 'freq', min: 20, max: 20000, step: 0.1, unit: 'Hz' }, 'eq'),
+        toNeutral: hz10, toRaw: (v) => toHz10(num(v)),
+      });
+    } else {
+      addLinear(e(`${b}.freq`), base + 1 + off, { kind: 'freq', min: 20, max: 20000, step: 1, unit: 'Hz' }, 'eq', 1);
+    }
+    addLinear(e(`${b}.gain`), base + 2 + off, { kind: 'gain', min: -15, max: 15, step: 0.1, unit: 'dB' }, 'eq', 10, 500);
+    addLinear(e(`${b}.q`), base + 3 + off, { kind: 'q', min: 0.1, max: 10, step: 0.01, unit: '' }, 'eq', 100);
+  }
+
+  // ---- Atribuição a DCA / mute groups (máscara; só CH1→DCA1-2/MG1-2 confirmado) ----
+  for (let k = 1; k <= 4; k++) {
+    maskBool(p(`dca.${k}`), 0x0bcf + 9 * (k - 1), n, n > 2 || k > 2);
+    maskBool(p(`mgrp.${k}`), 0x0bf2 + 5 * (k - 1), n, n > 2 || k > 2);
+  }
+
   for (const [dest, base, tentative] of SEND_DESTS_ID) {
     const id = base + off;
     const lp = `ch.${n}.send.${dest}.level`;
+    // Send da mesa vai só até 0 dB (confirmado na tela oficial).
+    const sendSpec: ParamSpec = { ...levelSpec(lp), max: 0 };
     const pp = `ch.${n}.send.${dest}.pre`;
     const t = tentative ? { tentative: true as const } : {};
     add({
-      path: lp, id, spec: levelSpec(lp), ...t,
+      path: lp, id, spec: sendSpec, ...t,
       toNeutral: (r) => faderToDb(sendDecode(r).level),
-      toRaw: (v, cur = 0) => sendEncode(sendDecode(cur).pre, levelToRaw(num(v))),
+      toRaw: (v, cur = 0) => sendEncode(sendDecode(cur).pre, levelToRaw(Math.min(0, num(v)))),
     });
     add({
       path: pp, id, spec: boolSpec(pp), ...t,
@@ -94,6 +210,43 @@ for (let n = 1; n <= NCH; n++) {
       toRaw: (v, cur = 0) => sendEncode(!!v, sendDecode(cur).level),
     });
   }
+}
+
+// ---- AUX masters (stride 109): fader, mute = fader+2 ----
+for (let a = 1; a <= 8; a++) {
+  const f = 0x68c + (a - 1) * 109;
+  addLevel(`aux.${a}.fader`, f, 'aux', a > 2, {}, 0); // master vai só até 0 dB (tela oficial)
+  addBool(`aux.${a}.mute`, f + 2, (r) => r === 0, (b) => (b ? 0 : 1), 'aux', a > 2);
+}
+
+// ---- Main: L=0x9f4, R=0xa61 (+109); main.fader/mute = L e gravam também R ----
+addLevel('main.l.fader', 0x9f4, 'main');
+addLevel('main.r.fader', 0xa61, 'main');
+addLevel('main.fader', 0x9f4, 'main', false, { alsoWrite: [0xa61] });
+addBool('main.l.mute', 0x9f6, (r) => r === 0, (b) => (b ? 0 : 1), 'main');
+addBool('main.r.mute', 0xa63, (r) => r === 0, (b) => (b ? 0 : 1), 'main');
+addBool('main.mute', 0x9f6, (r) => r === 0, (b) => (b ? 0 : 1), 'main', false, { alsoWrite: [0xa63] });
+addBool('main.link', 0xbf0, (r) => r !== 0, (b) => (b ? 16 : 0), 'main');
+
+// ---- DCA (stride 9): ON = fader−1 (sem mute próprio; mute = !on) ----
+for (let d = 1; d <= 4; d++) {
+  const f = 0xbcc + 9 * (d - 1);
+  addLevel(`dca.${d}.fader`, f, 'dca', d > 2);
+  addBool(`dca.${d}.on`, f - 1, (r) => r === 1, (b) => (b ? 1 : 0), 'dca', d > 2);
+  addBool(`dca.${d}.mute`, f - 1, (r) => r !== 1, (b) => (b ? 0 : 1), 'dca', d > 2);
+}
+
+// ---- Mute groups (stride 5): estado 0xbf1 (1 = mutado) ----
+for (let m = 1; m <= 4; m++) {
+  addBool(`mgrp.${m}.mute`, 0xbf1 + 5 * (m - 1), (r) => r !== 0, (b) => (b ? 1 : 0), 'mgrp', m > 2);
+}
+
+// ---- FX (stride 45): retorno fader / mute (fader+1) / tipo ----
+for (let x = 1; x <= 2; x++) {
+  const f = 0xb53 + 45 * (x - 1);
+  addLevel(`fx.${x}.fader`, f, 'fx', x === 2, {}, 0);
+  addBool(`fx.${x}.mute`, f + 1, (r) => r === 0, (b) => (b ? 0 : 1), 'fx', x === 2);
+  addEnum(`fx.${x}.type`, 0xb7b + 45 * (x - 1), FX_TYPES.map((n, i): [string, number] => [n, i + 1]), 'fx', x === 2);
 }
 
 export const params: readonly ParamEntry[] = entries;
@@ -108,8 +261,8 @@ for (const e of entries) {
 export function capabilities(): MixerCapabilities {
   return {
     model: 'Duonn Axios 16E',
-    channels: 16, aux: 8, fx: 2, dca: 4, muteGroups: 4, eqBands: 0,
-    hasGate: false, hasComp: false, scenes: 0,
+    channels: 16, aux: 8, fx: 2, dca: 4, muteGroups: 4, eqBands: 4,
+    hasGate: true, hasComp: true, scenes: 0,
     params: entries.map((e) => e.spec),
   };
 }

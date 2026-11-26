@@ -17,12 +17,15 @@ interface Props {
   cap?: CapKind;
   className?: string;
   ticks?: boolean;
+  /** Topo do curso em dB (padrão +10; sends da Axios vão só até 0). */
+  maxDb?: number;
 }
 
 /** Fader vertical estilo UI24: capa em sprite, curva da UI24, duplo toque = 0 dB. */
-export function Fader({ value, onChange, disabled, label, cap = 'silver', className, ticks = true }: Props) {
+export function Fader({ value, onChange, disabled, label, cap = 'silver', className, ticks = true, maxDb = 10 }: Props) {
+  const top = dbToPos(maxDb);
   const emit = (pos: number) => {
-    let db = posToDb(pos);
+    let db = Math.min(maxDb, posToDb(pos * top));
     if (Number.isFinite(db)) {
       db = Math.round(db * 10) / 10;
       if (Math.abs(db) < 0.7) db = 0; // ímã em 0 dB
@@ -32,7 +35,7 @@ export function Fader({ value, onChange, disabled, label, cap = 'silver', classN
   const onKey = (e: React.KeyboardEvent) => {
     const step = e.shiftKey ? 5 : 1;
     const cur = Number.isFinite(value) ? value : -90;
-    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') onChange(Math.min(10, cur + step));
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') onChange(Math.min(maxDb, cur + step));
     else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') onChange(cur - step < -89 ? -Infinity : cur - step);
     else if (e.key === '0') onChange(0);
     else return false;
@@ -43,19 +46,19 @@ export function Fader({ value, onChange, disabled, label, cap = 'silver', classN
       orient="v"
       className={'fader' + (className ? ' ' + className : '')}
       cap={CAPS[cap]}
-      pos={dbToPos(value)}
+      pos={Math.min(1, dbToPos(value) / top)}
       onPos={emit}
       onReset={() => onChange(0)}
       disabled={disabled}
       label={label ?? 'Fader'}
       ariaMin={-90}
-      ariaMax={10}
+      ariaMax={maxDb}
       ariaNow={Number.isFinite(value) ? value : -90}
       onKey={onKey}
     >
       {ticks && (
         <div className="fd-ticks" aria-hidden="true">
-          {TICKS.map((db) => <i key={db} className={db === 0 ? 'z' : undefined} style={{ bottom: `${dbToPos(db) * 100}%` }} />)}
+          {TICKS.filter((db) => db <= maxDb).map((db) => <i key={db} className={db === 0 ? 'z' : undefined} style={{ bottom: `${(dbToPos(db) / top) * 100}%` }} />)}
         </div>
       )}
     </Slider>

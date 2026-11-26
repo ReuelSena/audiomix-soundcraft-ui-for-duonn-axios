@@ -161,6 +161,7 @@ export class AxiosDriver implements MixerDriver {
       const r = e.toRaw(value, cur);
       if (!Number.isInteger(r) || r < 0 || r > 0xffff) return Promise.reject(new Error(`invalid:${path}`));
       next.set(e.id, r); // coalesce: vários caminhos no mesmo ID → 1 escrita
+      for (const x of e.alsoWrite ?? []) next.set(x, r);
     }
     if (!this.online) return Promise.reject(new Error('not_connected'));
     const all: Promise<void>[] = [];

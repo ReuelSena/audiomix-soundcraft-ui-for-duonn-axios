@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket, { WebSocketServer } from 'ws';
 import type { ConnectionState, MeterFrame, MixerState } from '@axm/shared';
 import { AxiosDriver } from '../src/drivers/axios/driver.ts';
+import { params } from '../src/drivers/axios/params.ts';
 import { CMD, decode } from '../src/drivers/axios/proto.ts';
 
 const MOCK = fileURLToPath(new URL('../../ferramentas/mock-axios.js', import.meta.url));
@@ -131,7 +132,7 @@ describe('AxiosDriver × mock-axios', () => {
     expect(full['ch.1.gain']).toBe(27);
     expect(full['ch.1.pan']).toBe(0);
     expect(full['ch.2.fader']).toBe(0); // 0x008a = 1200
-    expect(Object.keys(full).length).toBe(16 * (8 + 20));
+    expect(Object.keys(full).length).toBe(params.length);
     expect(d2.snapshot()).toEqual(full);
   });
 
@@ -208,7 +209,7 @@ describe('AxiosDriver × mock-axios', () => {
     await waitFor(() => d1Rec.statuses.filter((s) => s.s === 'connected').length >= 2, 15000, 100);
     const seq = d1Rec.statuses.map((s) => s.s);
     expect(seq.slice(0, 5)).toEqual(['connecting', 'connected', 'error', 'connecting', 'connected']);
-    const fulls = d1Rec.patches.filter((p) => Object.keys(p).length === 16 * 28);
+    const fulls = d1Rec.patches.filter((p) => Object.keys(p).length === params.length);
     expect(fulls).toHaveLength(2);
     expect(fulls[1]!['ch.1.mute']).toBe(true);
     // d2 não caiu

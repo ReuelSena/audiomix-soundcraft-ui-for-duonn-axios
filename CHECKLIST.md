@@ -38,9 +38,9 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
 - [~] AUX/FX sends-on-fader ✔ · DCA · Mute groups · FX · Main/link · Cenas · Config [S]
 
 ## F5 — Ao vivo com a mesa
-- [ ] Ponte em somente-leitura: app = tela oficial [U+Orq]
-- [ ] Teste de escrita controlado (fader CH16 sem som) [U+Orq]
-- [ ] Liberar escrita por área [U+Orq]
+- [x] Ponte em somente-leitura: lê 1117 params da mesa real e o app acompanha (2026-11-26) [U+Orq]
+- [x] Teste de escrita: CH1 e CH16 — fader, mute, solo, gain, delay, phase, pan, hi-z OK [U+Orq]
+- [~] Liberar escrita por área: canais (básico) ✔ · AUX masters, Main, DCA, mute groups, FX, EQ/Gate/Comp, sends ainda sem teste de escrita (solo e Main L+R usam alsoWrite) [U+Orq]
 
 ## F6 — Robustez e entrega
 - [ ] Multi-cliente (tablet + celular + PC) e queda de WiFi [S]
@@ -63,6 +63,6 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
 **Método que funciona:** `node ferramentas/snapshot-axios.js A.json` → usuário muda UM controle na mesa → `snapshot-axios.js B.json` → `node ferramentas/diff-snapshots.js A.json B.json`. (~1 min por snapshot, 0x0000-0x0fff; só leitura.) Resultados documentados em `contexto/06-protocolo-binario.md`.
 **Mapeado (CH1 + 62/canal salvo indicação):** EQ, Gate, Comp, sends AUX/FX/Main, solo, AUX masters (stride 109), Main (fader/mute/link), DCA (stride 9, fader/ON/máscara de canais), mute groups (stride 5), FX1/FX2 (tipo, fader, mute FX1, params do REVERB ROOM).
 **Pendentes F1:** cenas (não são registradores → capturar frames de comando com `ferramentas/mapear-axios.js` ao salvar/chamar cena; decifrar cmds `04`,`2e`,`71`), nomes e cores (provável texto), link de canais (CH1&2), meters, escalas dos demais efeitos FX, mute FX2/tipo FX2 (0xba8 = 17?), Bessel/LR 12 dB, bits CH3-16 nas máscaras.
-**Pendente código:** `bridge/src/drivers/axios/params.ts` ainda só tem fader/mute/pan/gain/sends — incluir EQ/Gate/Comp/solo/AUX/Main/DCA/mute groups/FX conforme contexto/06 (FX1/FX2 send IDs já corrigidos para 0x59/0x5a). Depois: F5 ponte somente-leitura na mesa real (IP 192.168.0.12).
+**Código:** `params.ts` completo (EQ/Gate/Comp/solo/AUX/Main/DCA/mute groups/FX tipo+retorno; 43 testes ok, não commitado). Não mapeados em params: nomes/cores, meters por canal, params de FX por tipo, cenas. `alsoWrite` no driver grava solo (0x57+0x58) e Main L+R. Próximo: F5 ponte somente-leitura na mesa real (IP 192.168.0.12).
 **Estado de teste a restaurar NA MESA (mexido durante os testes):** CH1: EQ/gate/comp com valores de teste (use RESET), solo off; sends CH1 AUX1-8/FX1-2 em −10 dB e Main L/R CH1 −10; AUX1 e AUX2 fader −10; Main L/R fader −5 dB e MUTADO (link off); DCA1 ON −10 com CH1+CH2, DCA2 −10; mute groups 1 e 2 mutados com CH1 neles; FX1 tipo ROOM duração 4,0 s fader −10 mutado; FX2 fader −10; cenas 1 e 2 sobrescritas.
 **Git:** nada commitado desta sessão (docs em contexto/06, CHECKLIST, ferramentas novas, correção FX em params.ts/proto.ts/test).

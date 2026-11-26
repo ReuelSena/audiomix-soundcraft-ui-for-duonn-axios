@@ -57,7 +57,7 @@ export function AuxMasterStrip({ dest }: { dest: string }) {
       <Meter source={`${fx ? 'fx' : 'aux'}.${num}`} className="m1" />
       <MeterScale className="m1" />
       <GrMeter />
-      <Fader value={fader} onChange={(v) => store.set(fpath, v)} cap={fx ? 'blue' : 'yellow'} disabled={!hasF} label={`Master ${name}`} />
+      <Fader value={fader} maxDb={0} onChange={(v) => store.set(fpath, v)} cap={fx ? 'blue' : 'yellow'} disabled={!hasF} label={`Master ${name}`} />
       <div className="ch-name">{name}</div>
       {!hasF && <div className="wait-tag">aguardando<br />mapeamento</div>}
     </div>
