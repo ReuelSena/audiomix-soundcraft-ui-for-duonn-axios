@@ -37,7 +37,7 @@ function Menu({ n, x, y }: { n: number; x: number; y: number }) {
 
 function Rename({ n }: { n: number }) {
   const total = useCaps()?.channels ?? 16;
-  const saved = useParam(P.ch(n, 'name'), '');
+  const saved = useParam<string>(P.ch(n, 'name'), '');
   const [draft, setDraft] = useState(saved);
   useEffect(() => setDraft(saved), [n, saved]);
   const move = (d: number) => chMenu.go('rename', ((n - 1 + d + total) % total) + 1);
