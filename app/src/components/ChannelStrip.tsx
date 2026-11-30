@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { P } from '@axm/shared';
-import { store, useParam, useSelected, useSpec } from '../state/store.ts';
+import { store, useChName, useParam, useSelected, useSpec } from '../state/store.ts';
 import { fmtLcd } from '../state/taper.ts';
 import { Btn } from './Btn.tsx';
 import { Fader } from './Fader.tsx';
@@ -32,7 +32,7 @@ interface Props {
 
 /** Strip de canal estilo UI24 (112 px): LCD, pan, MUTE/SOLO (ou MUTE/PRE/POST PROC), meter, fader, nome. */
 function ChannelStripImpl({ n, dest, label = true }: Props) {
-  const name = useParam(P.ch(n, 'name'), `CH ${n}`);
+  const name = useChName(n);
   const chColor = useParam(P.ch(n, 'color'), '');
   const fader = useParam(P.ch(n, 'fader'), 0);
   const mute = useParam(P.ch(n, 'mute'), false);

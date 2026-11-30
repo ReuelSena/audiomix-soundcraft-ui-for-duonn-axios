@@ -9,7 +9,7 @@ import { Pan, fmtPan } from '../components/Pan.tsx';
 import { Slider } from '../components/Slider.tsx';
 import { Tent } from '../components/Tent.tsx';
 import { togglePhantom } from '../state/actions.ts';
-import { store, useCaps, useParam, useSpec } from '../state/store.ts';
+import { store, useCaps, useChName, useParam, useSpec } from '../state/store.ts';
 import { fmtLcd } from '../state/taper.ts';
 import { TAB_COLORS } from '../skin.ts';
 
@@ -102,7 +102,7 @@ function NameColor({ n }: { n: number }) {
 }
 
 function InputTab({ n }: { n: number }) {
-  const name = useParam(P.ch(n, 'name'), `CH ${n}`);
+  const name = useChName(n);
   const gain = useParam(P.ch(n, 'gain'), 0);
   const delay = useParam(P.ch(n, 'delay'), 0);
   const pan = useParam(P.ch(n, 'pan'), 0);
@@ -324,7 +324,7 @@ function SendCol({ n, dest }: { n: number; dest: string }) {
 }
 
 function SendsTab({ n, kind }: { n: number; kind: 'aux' | 'fx' }) {
-  const name = useParam(P.ch(n, 'name'), `CH ${n}`);
+  const name = useChName(n);
   const dests = SEND_DESTS.filter((d) => d.startsWith(kind));
   return (
     <div className="ed-pane sendsp">
@@ -344,7 +344,7 @@ function ChannelSelector({ n, color }: { n: number; color: string }) {
   );
 }
 function CselBtn({ c, on }: { c: number; on: boolean }) {
-  const name = useParam(P.ch(c, 'name'), `CH ${c}`);
+  const name = useChName(c);
   return <button type="button" className={on ? 'on' : ''} onClick={() => store.openDetail(c)}>{name}</button>;
 }
 

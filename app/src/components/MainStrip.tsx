@@ -43,7 +43,7 @@ export function AuxMasterStrip({ dest }: { dest: string }) {
   const fader = useParam(fpath, 0);
   const mute = useParam(mpath, false);
   const hasF = !!useSpec(fpath), hasM = !!useSpec(mpath);
-  const name = useParam(base + 'name', `${fx ? 'FX' : 'AUX'} ${num}`);
+  const name = useParam(base + 'name', '') || `${fx ? 'FX' : 'AUX'} ${num}`;
   return (
     <div className={'ms ams' + (fx ? ' fx' : '')}>
       <button type="button" className="copymix" disabled title="COPY MIX (indisponível)">COPY MIX</button>

@@ -193,3 +193,8 @@ export function useSpec(path: string): ParamSpec | undefined {
   useCaps();
   return store.spec(path);
 }
+
+/** Nome do canal; vazio (não definido na mesa) vira "CH n". */
+export function useChName(n: number): string {
+  return useParam(`ch.${n}.name`, '') || `CH ${n}`;
+}
