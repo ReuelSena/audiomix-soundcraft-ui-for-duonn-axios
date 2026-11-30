@@ -3,7 +3,7 @@
 Atualizar a cada avanço. `[x]` feito · `[~]` em andamento · `[ ]` pendente · `[!]` bloqueado.
 Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente responsável entre colchetes: **[S]** Sonnet 5.5 medium · **[O]** Opus 5.5 medium · **[U]** usuário com a mesa · **[Orq]** orquestrador.
 
-## ▶ FASE ATUAL: F1 — nomes lidos no driver; próximo: validar com a mesa (nomes CH/AUX) + captura de escrita de nome/cor. Pendências com a mesa: cenas, meters — ver "RETOMADA"
+## ▶ FASE ATUAL: F1 — nomes e cores decifrados e no driver. Pendentes: cenas, meters por canal, link CH1&2, efeitos FX, validar escrita de nome/cor na mesa — ver "RETOMADA"
 
 ## F0 — Fundação
 - [x] Plano copiado para `contexto/08-plano-app.md` e indexado [Orq]
@@ -19,7 +19,7 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
   - [x] EQ (bandas, bypass, filtro, slope decifrados; falta 12 dB Bessel/LR) · [x] Gate · [x] Comp · [~] AUX masters/sends (fader+mute ok; nome pendente) · [~] FX (tipo, params Room, retorno fader/mute FX1, fader FX2) · [~] DCA ✔ (fader, ON, atribuição) · [x] mute groups
   - [x] Main (fader L/R, mute, link) — falta link de canais (ch1&2) · [!] Cenas (não são registradores; precisa capturar frames de comando) · [ ] Nomes/cores · [x] Solo · [ ] Meters por canal
 - [x] Análise offline dos cmds: `2e` = NOMES (idx 0–15 = CH1–16; idx 29 = AUX2), `71` = status periódico, `04` = eco 01..10 (hipótese: cores) — ver contexto/06 [O]
-- [ ] Captura com a mesa: renomear 1 canal + mudar cor de CH1 (frame de escrita de nome/cor, cmd `04`) [U+Orq]
+- [x] Captura com a mesa: nome = cmd `2f` (escrita) e `2e` (leitura/push); cor = `0x0c96+(n-1)`, valores 1..12 (ordem do seletor), 0 = CLR [U+Orq]
 - [x] Ler nomes (`2e`) no `AxiosDriver` → `ch.N.name` (CH1–16) e `aux.N.name` (idx 28–35, hipótese) — falta validar com a mesa [O]
 - [x] `params.ts` completo (commit 7159a2a) + `contexto/06` atualizado [O]
 

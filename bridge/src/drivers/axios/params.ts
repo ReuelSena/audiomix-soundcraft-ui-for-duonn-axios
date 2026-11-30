@@ -87,7 +87,29 @@ const SEND_DESTS_ID: [string, number, boolean][] = [
   ['fx2', 0x5a, true],
 ];
 
+/** Paleta de cores de canal da Axios: índice cru 1..12 (ordem de leitura do seletor); 0 = sem cor (CLR). */
+export const CH_COLORS = ['#888888', '#4577c9', '#5a1af0', '#00d4d4', '#8a9a30', '#00c050', '#00a8ff', '#a010f0', '#f0d840', '#ff0048', '#ff6060', '#ff10ff', '#c86428'];
+const hexRgb = (h: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)) as [number, number, number];
+export function colorToRaw(v: ParamValue): number {
+  if (typeof v === 'number') return clamp(Math.round(v), 0, 12);
+  const s = String(v).toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(s) || s === CH_COLORS[0]) return 0;
+  const [r, g, b] = hexRgb(s);
+  let best = 1, bd = Infinity;
+  for (let k = 1; k < CH_COLORS.length; k++) {
+    const [r2, g2, b2] = hexRgb(CH_COLORS[k]!);
+    const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
+    if (d < bd) { bd = d; best = k; }
+  }
+  return best;
+}
+const COLOR_BASE = 0x0c96; // + (n−1), stride 1 (capturado no app web)
+
 for (let n = 1; n <= NCH; n++) {
+  add({
+    path: `ch.${n}.color`, id: COLOR_BASE + (n - 1), spec: { path: `ch.${n}.color`, kind: 'text', group: 'channel' },
+    toNeutral: (r) => CH_COLORS[r] ?? CH_COLORS[0]!, toRaw: colorToRaw,
+  });
   const off = (n - 1) * CH_STRIDE;
   const p = (s: string) => `ch.${n}.${s}`;
 

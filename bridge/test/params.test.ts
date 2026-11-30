@@ -113,3 +113,15 @@ describe('F1: EQ/Gate/Comp/solo/AUX/Main/DCA/mute groups/FX', () => {
     expect(get('fx.2.type').id).toBe(0xba8);
   });
 });
+
+import { colorToRaw, CH_COLORS } from '../src/drivers/axios/params.ts';
+describe('cor do canal', () => {
+  it('ID 0x0c96+(n-1) e conversões', () => {
+    expect(byPath.get('ch.1.color')!.id).toBe(0x0c96);
+    expect(byPath.get('ch.2.color')!.id).toBe(0x0c97);
+    expect(byPath.get('ch.1.color')!.toNeutral(6)).toBe(CH_COLORS[6]);
+    expect(colorToRaw(CH_COLORS[12]!)).toBe(12);
+    expect(colorToRaw('#00a9fe')).toBe(6);
+    expect(colorToRaw('')).toBe(0);
+  });
+});
