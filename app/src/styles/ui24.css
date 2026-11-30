@@ -505,10 +505,11 @@ button { font-family: var(--font); }
 
 /* menu de canal (pressão longa) */
 .cm-back { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.35); }
-.cm-menu { position: fixed; width: 200px; background: #f2f2f2; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 18px #000a; }
-.cm-menu .cm-t { text-align: center; padding: 8px; font-weight: 700; color: #c8642d; background: #e4e4e4; }
-.cm-menu button { display: block; width: 100%; text-align: left; padding: 9px 10px; border: 0; border-top: 1px solid #ccc; background: #fff; color: #111; font-weight: 700; font-size: 14px; }
-.cm-menu button:disabled { color: #9a8; opacity: 0.55; }
+.cm-menu { position: fixed; width: 210px; background: #1b1e22; border: 1px solid #3a3f45; border-radius: 8px; overflow: hidden; box-shadow: 0 6px 22px #000c; }
+.cm-menu .cm-t { text-align: center; padding: 9px; font-weight: 800; color: #e07a3c; background: #14171a; border-bottom: 1px solid #3a3f45; }
+.cm-menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-top: 1px solid #2c3035; background: transparent; color: #eceff1; font-weight: 700; font-size: 14px; }
+.cm-menu button:not(:disabled):hover, .cm-menu button:not(:disabled):active { background: #2b3138; }
+.cm-menu button:disabled { color: #6b737b; }
 .cm-dlg { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); width: min(92vw, 360px); padding: 16px; text-align: center; background: rgba(15, 18, 22, 0.97); border: 1px solid #555; border-radius: 10px; color: #fff; }
 .cm-nav { display: flex; justify-content: space-between; margin-bottom: 14px; }
 .cm-nav button { width: 70px; height: 36px; border: 0; background: #2f5a70; color: #fff; font-size: 20px; border-radius: 3px; }

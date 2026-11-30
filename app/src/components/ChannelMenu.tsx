@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CH_COLORS, NAME_MAX, P } from '@axm/shared';
 import { chMenu, useChMenu } from '../state/chmenu.ts';
 import { store, useCaps, useChName, useParam, useSpec } from '../state/store.ts';
@@ -22,11 +22,20 @@ function Menu({ n, x, y }: { n: number; x: number; y: number }) {
   const name = useChName(n);
   const hasName = !!useSpec(P.ch(n, 'name'));
   const hasColor = !!useSpec(P.ch(n, 'color'));
-  const left = Math.max(8, Math.min(x - 100, window.innerWidth - 208));
-  const top = Math.max(8, Math.min(y - 260, window.innerHeight - 270));
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  // Mede o menu e o posiciona acima do ponto de toque, sem sair da tela.
+  useLayoutEffect(() => {
+    const r = ref.current?.getBoundingClientRect();
+    const w = r?.width ?? 200, h = r?.height ?? 340;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const left = Math.max(8, Math.min(x - w / 2, vw - w - 8));
+    const top = Math.max(8, Math.min(y - h - 12, vh - h - 8));
+    setPos({ left, top });
+  }, [x, y]);
   const soon = ['CHANNEL PRESETS', 'COPY SETTINGS', 'PASTE SETTINGS', 'ASSIGN SG & VCA', 'RESET CHANNEL'];
   return (
-    <div className="cm-menu" style={{ left, top }}>
+    <div ref={ref} className="cm-menu" style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
       <div className="cm-t">{name}</div>
       <button type="button" disabled={!hasName} onClick={() => chMenu.go('rename')}>RENAME</button>
       <button type="button" disabled={!hasColor} onClick={() => chMenu.go('color')}>COLOR</button>
