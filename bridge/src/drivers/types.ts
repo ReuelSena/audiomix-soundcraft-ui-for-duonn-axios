@@ -23,6 +23,8 @@ export interface MixerDriver {
    * Rejeita com Error('unknown_param:<path>') ou Error('invalid:<path>').
    */
   set(changes: Record<string, ParamValue>): Promise<void>;
+  /** Cenas (opcional). A mesa não permite ler nomes/cena atual: a PONTE guarda isso. Após recall, o driver relê o estado. */
+  scene?(action: 'recall' | 'save' | 'rename', index: number, name?: string): Promise<void>;
   /** Fontes de meter desejadas (união das assinaturas dos clientes), ex.: ['ch.*','main.*']. */
   setMeterSources(sources: string[]): void;
 }

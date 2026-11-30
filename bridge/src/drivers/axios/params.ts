@@ -1,5 +1,5 @@
 // Tabela de parâmetros confirmados: caminho neutro ⇄ ID Axios, com conversores.
-import { CH_COLORS, type MixerCapabilities, type ParamSpec, type ParamValue } from '@axm/shared';
+import { CH_COLORS, SCENE_COUNT, type MixerCapabilities, type ParamSpec, type ParamValue } from '@axm/shared';
 import { CH_BASE, CH_STRIDE, dbToFader, faderToDb, sendDecode, sendEncode } from './proto.ts';
 
 export interface ParamEntry {
@@ -284,7 +284,7 @@ export function capabilities(): MixerCapabilities {
   return {
     model: 'Duonn Axios 16E',
     channels: 16, aux: 8, fx: 2, dca: 4, muteGroups: 4, eqBands: 4,
-    hasGate: true, hasComp: true, scenes: 0,
+    hasGate: true, hasComp: true, scenes: SCENE_COUNT,
     // Nomes não são registradores (cmd 2e/2f): specs virtuais, tratados em AxiosDriver.set().
     params: [
       ...entries.map((e) => e.spec),

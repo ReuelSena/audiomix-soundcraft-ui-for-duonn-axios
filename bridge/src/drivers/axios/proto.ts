@@ -8,6 +8,9 @@ export const CMD = {
   NOTIFY: 0x25,
   TICK: 0x2e,
   NAME_WRITE: 0x2f,
+  SCENE_RECALL: 0x01,
+  SCENE_RENAME: 0x10,
+  SCENE_SAVE: 0x11,
   STATUS: 0x71,
 } as const;
 
@@ -123,3 +126,8 @@ export function namePathToIdx(path: string): number | null {
   if (m[1] === 'ch') return n >= 1 && n <= 16 ? n - 1 : null;
   return n >= 1 && n <= 8 ? n + 27 : null;
 }
+
+// ---- Cenas (capturado no app web; a mesa ecoa o frame) ----
+export const sceneRecall = (n: number): Buffer => encode(CMD.SCENE_RECALL, [n]);
+export const sceneSave = (n: number): Buffer => encode(CMD.SCENE_SAVE, [n]);
+export const sceneRename = (n: number, name: string): Buffer => encode(CMD.SCENE_RENAME, [n, ...Buffer.from(name.slice(0, 16), 'latin1')]);

@@ -1,6 +1,7 @@
 // Entrada CLI da ponte: npm run start:mock | start:axios
 import { networkInterfaces } from 'node:os';
 import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import { createBridgeServer } from './server.ts';
 import { MockDriver } from './drivers/mock/driver.ts';
 import type { MixerDriver } from './drivers/types.ts';
@@ -36,6 +37,7 @@ async function makeDriver(): Promise<MixerDriver> {
 const driver = await makeDriver();
 const bridge = await createBridgeServer({
   driver, port, writeEnabled: write, staticDir: values.static as string | undefined,
+  scenesFile: fileURLToPath(new URL(`../scenes-${driver.name}.json`, import.meta.url)),
 });
 
 console.log(`Ponte iniciada: driver ${driver.name}, escrita ${write ? 'LIGADA' : 'somente-leitura'}`);

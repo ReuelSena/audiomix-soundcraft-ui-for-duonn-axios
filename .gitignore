@@ -16,3 +16,6 @@ referencia/
 
 # Skin UI24 (sprites/fontes da Soundcraft, só uso pessoal — gerado por ferramentas/preparar-skin-ui24.js)
 app/public/ui24/
+
+# Nomes de cenas guardados pela ponte (por mesa)
+bridge/scenes-*.json

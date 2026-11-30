@@ -130,11 +130,21 @@ describe('websocket', () => {
     expect(p.changes['ch.1.fader']).toBeNull();
   });
 
-  it('scene responde invalid', async () => {
+  it('cenas: somente-leitura recusa; chamar/salvar exigem confirmed; rename guarda nome na ponte', async () => {
     const c = await client();
+    c.send({ type: 'scene', action: 'recall', index: 1, confirmed: true });
+    expect((await c.waitFor((m) => m.type === 'error')).code).toBe('read_only');
+    bridge.setWriteEnabled(true);
     c.send({ type: 'scene', action: 'recall', index: 1 });
-    const e = await c.waitFor((m) => m.type === 'error');
-    expect(e).toMatchObject({ code: 'invalid', message: 'não implementado' });
+    expect((await c.waitFor((m) => m.type === 'error' && m.code === 'invalid')).message).toContain('confirmação');
+    c.send({ type: 'scene', action: 'recall', index: 99, confirmed: true });
+    await c.waitFor((m) => m.type === 'error' && m.message === 'cena inválida');
+    c.send({ type: 'scene', action: 'rename', index: 3, name: ' Show Bar ' });
+    const p = await c.waitFor((m) => m.type === 'patch' && m.changes['scene.3.name'] !== undefined);
+    expect(p.changes['scene.3.name']).toBe('Show Bar');
+    c.send({ type: 'scene', action: 'recall', index: 3, confirmed: true });
+    const q = await c.waitFor((m) => m.type === 'patch' && m.changes['scene.current'] === 3);
+    expect(q.changes['scene.current']).toBe(3);
   });
 
   it('meters só após subscribeMeters e filtrados', async () => {

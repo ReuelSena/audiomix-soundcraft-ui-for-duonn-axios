@@ -54,6 +54,8 @@ export class MockDriver implements MixerDriver {
     this.events = null;
   }
 
+  async scene(): Promise<void> { /* mock: sem efeito na mesa simulada */ }
+
   async set(changes: Record<string, ParamValue>): Promise<void> {
     if (this.status !== 'connected') throw new Error('not_connected');
     const applied = { ...changes };

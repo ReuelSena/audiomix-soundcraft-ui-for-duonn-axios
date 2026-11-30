@@ -5,7 +5,7 @@ import { lookup } from 'node:dns/promises';
 import WebSocket from 'ws';
 import type { ConnectionState, MixerCapabilities, MixerState, ParamValue } from '@axm/shared';
 import type { DriverEvents, MixerDriver } from '../types.ts';
-import { CMD, HEARTBEAT, NAME_COUNT, decode, decodeName, hex4, nameReq, namePath, namePathToIdx, nameWrite, read, write, type IdValue } from './proto.ts';
+import { CMD, HEARTBEAT, NAME_COUNT, decode, decodeName, hex4, nameReq, namePath, namePathToIdx, nameWrite, read, sceneRecall, sceneRename, sceneSave, write, type IdValue } from './proto.ts';
 import { byId, byPath, capabilities, params } from './params.ts';
 import { METER_IDS, METER_ID_SET, meterMap, rawMeterLevels } from './meters.ts';
 
@@ -177,6 +177,23 @@ export class AxiosDriver implements MixerDriver {
       all.push(this.queueWrite(id, r));
     }
     return Promise.all(all).then(() => undefined);
+  }
+
+  async scene(action: 'recall' | 'save' | 'rename', index: number, name?: string): Promise<void> {
+    if (!this.online) throw new Error('not_connected');
+    if (action === 'recall') this.sendRaw(sceneRecall(index));
+    else if (action === 'save') this.sendRaw(sceneSave(index));
+    else this.sendRaw(sceneRename(index, name ?? ''));
+    if (action === 'recall') setTimeout(() => void this.resync(), 700); // a cena muda a mesa inteira; sem NOTIFY garantido
+  }
+
+  /** Relê todos os IDs; applyPairs emite patch só do que mudou. */
+  private async resync(): Promise<void> {
+    try {
+      for (let i = 0; i < ALL_IDS.length; i += READ_BATCH) await this.request(ALL_IDS.slice(i, i + READ_BATCH));
+    } catch (e) {
+      this.log(`axios: resync após cena falhou: ${(e as Error).message}`);
+    }
   }
 
   setMeterSources(sources: string[]): void {

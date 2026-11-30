@@ -80,3 +80,10 @@ export type SendDest = (typeof SEND_DESTS)[number];
 /** Paleta de cores de canal (índice cru da mesa Axios 1..12 = ordem do seletor; 0 = sem cor). */
 export const CH_COLORS = ['#888888', '#4577c9', '#5a1af0', '#00d4d4', '#8a9a30', '#00c050', '#00a8ff', '#a010f0', '#f0d840', '#ff0048', '#ff6060', '#ff10ff', '#c86428'] as const;
 export const NAME_MAX = 16;
+
+/** Cenas da mesa (cmd 01 chamar / 11 salvar / 10 renomear). Nº máximo ainda não medido na mesa real: ajuste aqui. */
+export const SCENE_COUNT = 32;
+export const SCENE_NAME_MAX = 16;
+// scene.current (number, 0 = nenhuma/desconhecida) | scene.<n>.name (string) — guardados na PONTE (a mesa não permite ler).
+export const sceneNamePath = (n: number) => `scene.${n}.name`;
+export const sceneDefaultName = (n: number) => `SCENE ${n}`;

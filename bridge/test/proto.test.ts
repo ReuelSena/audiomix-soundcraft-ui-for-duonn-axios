@@ -78,3 +78,12 @@ describe('escrita de nome (cmd 2f)', () => {
     expect(namePathToIdx('ch.17.name')).toBeNull();
   });
 });
+
+import { sceneRecall, sceneSave, sceneRename } from '../src/drivers/axios/proto.ts';
+describe('cenas (frames capturados)', () => {
+  it('chamar 5, salvar 5, renomear 6 batem com o app web', () => {
+    expect(sceneRecall(5).toString('hex')).toBe('80040105b6a9');
+    expect(sceneSave(5).toString('hex')).toBe('8004110576a4');
+    expect(sceneRename(6, 'Rename Cena 6').toString('hex')).toBe('8011100652656e616d652043656e6120369e99');
+  });
+});

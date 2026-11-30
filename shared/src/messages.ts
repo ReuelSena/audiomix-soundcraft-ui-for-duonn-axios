@@ -27,7 +27,7 @@ export type ServerMsg =
   | { type: 'meters'; frame: MeterFrame }
   | { type: 'status'; status: BridgeStatus }
   /** Resposta a um 'set' recusado (somente-leitura, fora de faixa, sem confirmação...). */
-  | { type: 'error'; code: 'read_only' | 'invalid' | 'unknown_param' | 'not_connected' | 'rate_limited'; message: string; path?: string };
+  | { type: 'error'; code: 'read_only' | 'invalid' | 'unknown_param' | 'not_connected' | 'rate_limited' | 'unsupported'; message: string; path?: string };
 
 export interface BridgeStatus {
   mixer: ConnectionState;
@@ -47,4 +47,5 @@ export type ClientMsg =
   | { type: 'setWriteEnabled'; enabled: boolean }
   /** Pânico: muta o MAIN. Permitido mesmo em somente-leitura (mutar é a ação segura). */
   | { type: 'panic' }
-  | { type: 'scene'; action: 'recall' | 'save'; index: number };
+  /** Cenas: index 1-based. recall/save exigem confirmed:true (mudam a mesa inteira / sobrescrevem). rename leva name. */
+  | { type: 'scene'; action: 'recall' | 'save' | 'rename'; index: number; name?: string; confirmed?: boolean };

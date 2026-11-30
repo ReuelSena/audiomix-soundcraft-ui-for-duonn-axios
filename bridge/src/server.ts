@@ -1,10 +1,10 @@
 // Servidor da ponte: HTTP estático + /api/status + WebSocket JSON em /ws.
 import { createServer, type Server, type ServerResponse } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
-import { decodeChanges, encodeChanges } from '@axm/shared';
+import { SCENE_COUNT, SCENE_NAME_MAX, decodeChanges, encodeChanges, sceneDefaultName, sceneNamePath } from '@axm/shared';
 import type { BridgeStatus, ClientMsg, ConnectionState, MixerState, ParamSpec, ParamValue, ServerMsg } from '@axm/shared';
 import type { MixerDriver } from './drivers/types.ts';
 
@@ -14,6 +14,8 @@ export interface BridgeOptions {
   host?: string;
   staticDir?: string;
   writeEnabled?: boolean;
+  /** Arquivo JSON onde a ponte guarda nomes de cenas e a cena atual (a mesa não permite ler). */
+  scenesFile?: string;
 }
 
 export interface BridgeServer {
@@ -67,8 +69,21 @@ function validate(spec: ParamSpec, v: ParamValue): string | null {
   }
 }
 
+interface SceneStore { current: number; names: Record<string, string> }
+
 export async function createBridgeServer(opts: BridgeOptions): Promise<BridgeServer> {
   const { driver } = opts;
+  // Cenas: a mesa só aceita comandos (chamar/salvar/renomear); nomes e "cena atual" ficam aqui, persistidos em arquivo.
+  const scenes: SceneStore = { current: 0, names: {} };
+  if (opts.scenesFile) {
+    try { Object.assign(scenes, JSON.parse(await readFile(opts.scenesFile, 'utf8'))); } catch { /* primeira execução */ }
+  }
+  const persistScenes = () => { if (opts.scenesFile) void writeFile(opts.scenesFile, JSON.stringify(scenes, null, 2)).catch(() => {}); };
+  const sceneState = (): MixerState => {
+    const st: MixerState = { 'scene.current': scenes.current };
+    for (const [n, name] of Object.entries(scenes.names)) st[sceneNamePath(Number(n))] = name;
+    return st;
+  };
   const caps = driver.capabilities();
   const specs = new Map(caps.params.map((p) => [p.path, p]));
   const staticDir = resolve(opts.staticDir ?? fileURLToPath(new URL('../../app/dist', import.meta.url)));
@@ -162,6 +177,32 @@ export async function createBridgeServer(opts: BridgeOptions): Promise<BridgeSer
     }
   }
 
+  async function onScene(c: Client, msg: Extract<ClientMsg, { type: 'scene' }>) {
+    if (!driver.scene) return err(c, 'unsupported', 'esta mesa não suporta cenas');
+    if (!writeEnabled) return err(c, 'read_only', 'modo somente-leitura');
+    if (mixer !== 'connected') return err(c, 'not_connected', 'mesa desconectada');
+    const n = msg.index;
+    if (!Number.isInteger(n) || n < 1 || n > SCENE_COUNT) return err(c, 'invalid', 'cena inválida');
+    if (!['recall', 'save', 'rename'].includes(msg.action)) return err(c, 'invalid', 'ação de cena inválida');
+    if (msg.action !== 'rename' && msg.confirmed !== true) return err(c, 'invalid', 'cena exige confirmação (confirmed: true)');
+    let name: string | undefined;
+    if (msg.action === 'rename') {
+      if (typeof msg.name !== 'string') return err(c, 'invalid', 'nome inválido');
+      name = msg.name.trim().slice(0, SCENE_NAME_MAX);
+    }
+    try {
+      await driver.scene(msg.action, n, name);
+    } catch (e) {
+      return err(c, 'invalid', errMsg(e));
+    }
+    const changes: MixerState = {};
+    if (msg.action === 'recall') { scenes.current = n; changes['scene.current'] = n; }
+    if (msg.action === 'save') { scenes.current = n; changes['scene.current'] = n; }
+    if (msg.action === 'rename') { if (name) scenes.names[n] = name; else delete scenes.names[n]; changes[sceneNamePath(n)] = name || sceneDefaultName(n); }
+    persistScenes();
+    broadcast({ type: 'patch', changes, source: 'client' });
+  }
+
   async function onMessage(c: Client, msg: ClientMsg) {
     switch (msg.type) {
       case 'set':
@@ -177,7 +218,7 @@ export async function createBridgeServer(opts: BridgeOptions): Promise<BridgeSer
         if (mixer !== 'connected') return err(c, 'not_connected', 'mesa desconectada');
         return driver.set({ 'main.mute': true }).catch((e) => err(c, 'invalid', errMsg(e)));
       case 'scene':
-        return err(c, 'invalid', 'não implementado');
+        return onScene(c, msg);
       default:
         return err(c, 'invalid', 'mensagem desconhecida');
     }
@@ -186,7 +227,7 @@ export async function createBridgeServer(opts: BridgeOptions): Promise<BridgeSer
   wss.on('connection', (ws) => {
     const c: Client = { ws, sources: [], lastMeter: 0, winStart: Date.now(), winCount: 0 };
     clients.add(c);
-    send(c, { type: 'hello', caps, state: encodeChanges(driver.snapshot()) as MixerState, status: status() });
+    send(c, { type: 'hello', caps, state: encodeChanges({ ...driver.snapshot(), ...sceneState() }) as MixerState, status: status() });
     broadcastStatus();
     ws.on('message', (data) => {
       const now = Date.now();
