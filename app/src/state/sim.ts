@@ -1,5 +1,6 @@
 import type { BridgeStatus, ClientMsg, MixerCapabilities, MixerState, ParamSpec, ParamValue, ServerMsg } from '@axm/shared';
 import { SEND_DESTS } from '@axm/shared';
+import { Library } from '../../../bridge/src/library.ts';
 import type { Transport, TransportEvents } from './transport.ts';
 
 const NAMES = ['KICK', 'SNARE', 'OVER DRUM', 'TONS', 'BASS', 'GUITAR', 'KEY', 'VOX 1', 'VOX 2', 'VOX 3', 'BACK 1', 'BACK 2', 'PERC', 'SAX', 'CLICK', 'PLAYBACK'];
@@ -69,12 +70,13 @@ export class LocalSimTransport implements Transport {
   private state = initialState();
   private lv: number[] = new Array(N).fill(FLOOR);
   private timer: ReturnType<typeof setInterval> | null = null;
+  private lib = new Library();
   private status: BridgeStatus = { mixer: 'connected', driver: 'sim', writeEnabled: true, clients: 1 };
 
   start(ev: TransportEvents) {
     this.ev = ev;
     ev.onStatus('connected');
-    setTimeout(() => this.emit({ type: 'hello', caps: buildCaps(), state: { ...this.state }, status: this.status }), 0);
+    setTimeout(() => { this.emit({ type: 'hello', caps: buildCaps(), state: { ...this.state }, status: this.status }); this.emit({ type: 'library', library: this.lib.view() }); }, 0);
     this.timer = setInterval(() => this.tick(), 50);
   }
 
@@ -93,6 +95,25 @@ export class LocalSimTransport implements Transport {
         return;
       }
       this.apply(msg.changes);
+    } else if (msg.type === 'lib') {
+      const loads = msg.op === 'snap.load' || msg.op === 'cue.load';
+      if (loads && !this.status.writeEnabled) { this.emit({ type: 'error', code: 'read_only', message: 'Somente leitura' }); return; }
+      try {
+        const res = this.lib.run(msg.op, { index: msg.index, snap: msg.snap, name: msg.name, data: msg.data }, () => {
+          const st: MixerState = {};
+          for (const p of buildCaps().params) if (!p.confirm && p.path in this.state) st[p.path] = this.state[p.path]!;
+          return st;
+        });
+        if (res.exported) this.emit({ type: 'export', name: res.exported.name, data: res.exported.data });
+        if (res.apply) {
+          const diff: MixerState = {};
+          for (const [k, v] of Object.entries(res.apply)) if (this.state[k] !== v) diff[k] = v;
+          if (Object.keys(diff).length) this.apply(diff);
+        }
+      } catch (e) {
+        this.emit({ type: 'error', code: 'invalid', message: (e as Error).message });
+      }
+      this.emit({ type: 'library', library: this.lib.view() });
     } else if (msg.type === 'scene') {
       if (!this.status.writeEnabled) {
         this.emit({ type: 'error', code: 'read_only', message: 'Somente leitura' });

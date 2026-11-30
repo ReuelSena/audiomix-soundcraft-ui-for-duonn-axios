@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { ParamSpec, BridgeStatus, ConnectionState, MixerCapabilities, MixerState, ParamValue, ServerMsg, WireValue } from '@axm/shared';
+import type { LibOp, LibraryView, ParamSpec, BridgeStatus, ConnectionState, MixerCapabilities, MixerState, ParamValue, ServerMsg, WireValue } from '@axm/shared';
 import { decodeValue } from '@axm/shared';
 import { LocalSimTransport } from './sim.ts';
 import { WsTransport, type Transport } from './transport.ts';
@@ -9,7 +9,7 @@ const THROTTLE_MS = 30;
 const ECHO_GUARD_MS = 250; // ignora ecos do servidor logo após edição local (evita "pulo" do fader)
 const FALLBACK_MS = 3000;
 
-export type MetaKey = '@caps' | '@status' | '@conn' | '@source' | '@selected' | '@error' | '@detail';
+export type MetaKey = '@caps' | '@status' | '@conn' | '@source' | '@selected' | '@error' | '@detail' | '@library';
 
 /**
  * Store sem dependências. Cada caminho (ex.: "ch.1.fader") tem seus próprios assinantes,
@@ -28,6 +28,7 @@ export class MixerStore {
   private specs = new Map<string, ParamSpec>();
   error: string | null = null;
   meters: Record<string, number> = {};
+  library: LibraryView | null = null;
 
   private subs = new Map<string, Set<Listener>>();
   private meterSubs = new Set<Listener>();
@@ -63,6 +64,7 @@ export class MixerStore {
     this.caps = null;
     this.specs.clear();
     this.status = null;
+    this.library = null;
     this.meters = {};
     this.fellBack = false;
     this.pending.clear();
@@ -104,6 +106,8 @@ export class MixerStore {
         this.meterSubs.forEach((cb) => cb());
         break;
       case 'status': this.status = m.status; this.notify('@status'); break;
+      case 'library': this.library = m.library; this.notify('@library'); break;
+      case 'export': downloadJson(m.name, m.data); break;
       case 'error': this.setError(m.message); break;
     }
   }
@@ -161,6 +165,13 @@ export class MixerStore {
   spec(path: string): ParamSpec | undefined { return this.specs.get(path); }
   openDetail(n: number | null) { this.detail = n; if (n !== null) this.selected = n; this.notify('@detail'); this.notify('@selected'); }
 
+  /** Biblioteca (shows/snapshots/cues). Carregar exige ESCRITA; a UI já confirmou com o usuário. */
+  lib(op: LibOp, a: { index?: number; snap?: number; name?: string; data?: unknown; confirmed?: boolean } = {}) {
+    if ((op === 'snap.load' || op === 'cue.load') && !this.canWrite()) return;
+    this.transport?.send({ type: 'lib', op, ...a });
+  }
+  toast(msg: string) { this.setError(msg); }
+
   /** Cenas: recall/save pedem confirmed (a UI já confirmou com o usuário). */
   scene(action: 'recall' | 'save' | 'rename', index: number, name?: string, confirmed = false) {
     if (!this.canWrite()) return;
@@ -203,4 +214,15 @@ export function useSpec(path: string): ParamSpec | undefined {
 /** Nome do canal; vazio (não definido na mesa) vira "CH n". */
 export function useChName(n: number): string {
   return useParam(`ch.${n}.name`, '') || `CH ${n}`;
+}
+
+export const useLibrary = () => useMeta('@library', () => store.library);
+
+function downloadJson(name: string, data: unknown) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name.replace(/[^\w.-]+/g, '_')}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

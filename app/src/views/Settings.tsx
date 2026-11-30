@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScenesPanel } from '../components/Scenes.tsx';
+import { ShowsPanel } from '../components/Scenes.tsx';
 import { store, useCaps, useConn, useSource, useStatus } from '../state/store.ts';
 
 function Seg({ label, options, value, onPick, disabled }: { label: string; options: string[]; value: number; onPick: (i: number) => void; disabled?: boolean }) {
@@ -21,16 +21,16 @@ export function Settings() {
   const source = useSource();
   const status = useStatus();
   const caps = useCaps();
-  const [tab, setTab] = useState<'conn' | 'scenes'>('conn');
+  const [tab, setTab] = useState<'conn' | 'shows'>('conn');
   const write = status?.writeEnabled === true;
   return (
     <div className="settings">
       <div className="st-tabs">
-        <span className={tab === 'scenes' ? 'on' : ''} onClick={() => setTab('scenes')}>SCENES</span>
+        <span className={tab === 'shows' ? 'on' : ''} onClick={() => setTab('shows')}>SHOWS</span>
         <span className={tab === 'conn' ? 'on' : ''} onClick={() => setTab('conn')}>CONEXÃO</span>
       </div>
       <div className="st-body">
-        {tab === 'scenes' ? <ScenesPanel /> : <>
+        {tab === 'shows' ? <ShowsPanel /> : <>
         <Seg label="FONTE" options={['PONTE', 'SIMULADOR']} value={store.source === 'sim' ? 1 : 0} onPick={() => store.toggleSource()} />
         <Seg
           label="MODO"

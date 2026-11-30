@@ -1,5 +1,5 @@
-import { sceneUi, useSceneCurrent, useSceneName } from '../state/scenes.ts';
-import { store, useConn, useStatus } from '../state/store.ts';
+import { sceneUi } from '../state/scenes.ts';
+import { store, useConn, useLibrary, useStatus } from '../state/store.ts';
 import { Btn } from '../components/Btn.tsx';
 import { bg } from '../skin.ts';
 
@@ -17,12 +17,12 @@ export type View = 'mix' | 'edit' | 'aux' | 'fx' | 'settings';
 /** Barra superior em metal escovado (TOPNAV-*), navegação, LCD de status, ESCRITA, PANIC e AXIOS. */
 export function TopBar({ view, onView, editColor }: { view: View; onView: (v: View) => void; editColor: string }) {
   const conn = useConn();
-  const cur = useSceneCurrent();
-  const curName = useSceneName(cur || 1);
+  const lib = useLibrary();
+  const curName = lib && lib.snapshot >= 0 ? lib.snapshots[lib.snapshot]?.name ?? 'Init' : 'Init';
   const status = useStatus();
   const write = status?.writeEnabled === true;
   const lcd =
-    conn === 'connected' ? `* ${cur && status ? curName : 'Init'} *` :
+    conn === 'connected' ? `* ${status ? curName : 'Init'} *` :
     conn === 'connecting' ? '* Init *' : conn === 'error' ? '* ERRO *' : '* OFFLINE *';
   const alert = conn !== 'connected' || status?.mixer === 'disconnected';
   const toggleWrite = () => {
@@ -56,7 +56,7 @@ export function TopBar({ view, onView, editColor }: { view: View; onView: (v: Vi
       </Btn>
       <Btn className="tb-panic" off="SO-M-BTN-OFF.png" onClick={() => store.panic()} title="PANIC: muta o MAIN">PANIC</Btn>
 
-      <button type="button" className="tb-lcd" style={{ backgroundImage: bg('TOPNAV-LED.png') }} onClick={() => sceneUi.toggle()} title="Cenas">
+      <button type="button" className="tb-lcd" style={{ backgroundImage: bg('TOPNAV-LED.png') }} onClick={() => sceneUi.toggle()} title="Shows / Snapshots / Cues">
         <span>{lcd}</span>
         {alert && <b className="tb-alert">!</b>}
       </button>

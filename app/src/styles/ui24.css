@@ -545,3 +545,21 @@ button { font-family: var(--font); }
 .sc-btns { display: flex; flex-direction: column; gap: 16px; }
 .sc-btns button { width: 70px; height: 34px; border: 1px solid #555; border-radius: 3px; background: linear-gradient(#4a4e52, #33373a); color: #eee; font-weight: 700; font-size: 14px; }
 .sc-btns button:disabled { opacity: 0.45; }
+
+/* SHOWS / SNAPSHOTS / CUES */
+.sc-pop3 { position: absolute; top: 64px; right: 24px; width: min(96vw, 780px); max-height: calc(100vh - 90px); display: flex; gap: 8px; background: #3b3f43; border: 1px solid #1a1c1e; border-radius: 12px; box-shadow: 0 6px 24px #000c; padding: 6px 8px 10px; }
+.sc-pop3 .sc-c { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sc-pop3 .sc-list { max-height: 420px; }
+.sh-panel { display: flex; flex-direction: column; gap: 28px; }
+.sh-cols { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.sh-native { margin-top: 8px; padding-top: 18px; border-top: 1px solid #2c3035; }
+.sc-row.dim { color: #7c858c; }
+.sc-row.cur.dim { color: #6fd36f; }
+.sc-row.sel.dim { color: #4a5157; }
+.sc-btns { gap: 14px; }
+.sc-btns button { width: 72px; height: 32px; }
+.sc-wrap .sc-list { width: 235px; max-height: 322px; }
+.sc-col { width: auto; }
+@media (max-width: 700px) { .sc-pop3 { flex-direction: column; overflow-y: auto; right: 8px; } .sc-wrap .sc-list { width: 56vw; } }
+.sc-wrap .sc-list { flex: none; }
+.sh-native .sc-list { max-height: 200px; }

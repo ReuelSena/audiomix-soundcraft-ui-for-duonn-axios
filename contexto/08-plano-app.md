@@ -147,3 +147,8 @@ Regras:
 - Parâmetros sem NOTIFY (nomes, cenas, solo) podem usar comandos não decifrados → `dump-axios.js` (diff de snapshot) + análise do WASM pelo agente Opus.
 - Instabilidade do WiFi em modo AP → Station/LAN + reconexão.
 - A escrita errada de um parâmetro é reversível (não é firmware), mas pode causar ruído ao vivo → somente-leitura por padrão, liberação gradual e botão pânico.
+
+## Shows / Snapshots / Cues (2026-11-30)
+- Implementado **por software na ponte** (`bridge/src/library.ts`, arquivo `bridge/library-<driver>.json`, fora do git): a Axios só tem cenas planas (cmds 01/11/10).
+- **Snapshot** = captura de todo o estado restaurável (sem 48V); **LOAD** escreve na mesa só o que difere do estado atual. **Cue** = diff sobre o snapshot. **Show** = conjunto de 26 snapshots; NEW/RENAME/DELETE/IMPORT/EXPORT (JSON).
+- Exige ESCRITA e confirmação para carregar. Cenas nativas da mesa continuam em "MIXER SCENES (MESA)" (Settings → SHOWS).
