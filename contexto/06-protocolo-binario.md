@@ -206,3 +206,12 @@ Confirmado por diff (captura/dump-2026-11-26-01-27-28 + snapshot completo). Obs.
 - **Cor do canal: WRITE em `0x0c96 + (n−1)`** (stride 1; CH2 = 0x0c97), valor = índice de cor. Observado: CH1 → 1, 3, 6 (azul), 7, 9; CH2 → 4. Tabela índice→cor a confirmar com o usuário.
 - Cmd `39` = texto `CHAVE=VALOR` (`LAYER=`, `DEVNAME=AXIOS16E`, `CMD=SCENEKEYLOCK`), só leitura de config no início; não é o rename.
 - **Tabela de cores (har-ws-5, cliques em ordem de leitura do seletor)**: 0=CLR; 1 azul, 2 violeta, 3 ciano, 4 oliva, 5 verde, 6 azul-claro, 7 roxo, 8 amarelo, 9 vermelho, 10 salmão, 11 magenta, 12 laranja. Leitura ao vivo: 0x0c96..0x0ca5 (CH1–16) confirmada. Implementado como `ch.N.color` (hex) em params.ts.
+
+### Cenas (har-ws-6, 2026-11-30) — decifrado
+Frames curtos, o cliente envia e a mesa **ecoa** o mesmo frame (como WRITE):
+- **Chamar cena N**: cmd `01`, payload `<N>` (1-based). Ex.: `80 04 01 05 b6 a9` = chamar cena 5.
+- **Salvar cena N**: cmd `11`, payload `<N>`. Ex.: `80 04 11 05 76 a4` = salvar na cena 5.
+- **Renomear cena N**: cmd `10`, payload `<N> <texto latin-1>`. Ex.: `80 11 10 06 "Rename Cena 6"`.
+- Não há registrador de "cena atual" nem lista de nomes de cenas nos 60 índices do cmd `2e` (nomes de cena **não** aparecem ali). Mandar `10 <N>` sem texto é ecoado sem texto — **não usar para ler** (pode ter apagado o nome da cena 6 no teste).
+- Nomes de cenas: leitura ainda desconhecida (app web não mostrou lista na captura). Possível via cmd `39` texto (`CMD=SCENE...`) — a investigar.
+- Nome do CH15 = "REUEL" (idx 0x0e) confirmado na mesa.
