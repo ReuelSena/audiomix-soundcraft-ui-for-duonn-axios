@@ -161,6 +161,12 @@ export class MixerStore {
   spec(path: string): ParamSpec | undefined { return this.specs.get(path); }
   openDetail(n: number | null) { this.detail = n; if (n !== null) this.selected = n; this.notify('@detail'); this.notify('@selected'); }
 
+  /** Cenas: recall/save pedem confirmed (a UI já confirmou com o usuário). */
+  scene(action: 'recall' | 'save' | 'rename', index: number, name?: string, confirmed = false) {
+    if (!this.canWrite()) return;
+    this.transport?.send({ type: 'scene', action, index, ...(name !== undefined ? { name } : {}), ...(confirmed ? { confirmed: true } : {}) });
+  }
+
   panic() { this.transport?.send({ type: 'panic' }); }
   setWriteEnabled(enabled: boolean) { this.transport?.send({ type: 'setWriteEnabled', enabled }); }
   select(n: number | null) { this.selected = n; this.notify('@selected'); }

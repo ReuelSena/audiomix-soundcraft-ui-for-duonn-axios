@@ -523,3 +523,25 @@ button { font-family: var(--font); }
 .cm-pal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .cm-pal button { height: 44px; border: 1px solid #333; background: #1a1a1a; color: #fff; font-weight: 800; border-radius: 2px; }
 .cm-pal button.on { outline: 2px solid #fff; }
+
+/* abas do Settings clicáveis; apenas a ativa fica verde */
+.st-tabs span { cursor: pointer; background: #1e2124; color: #9aa; }
+.st-tabs span.on { color: #fff; background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.1)), #3daa3f; }
+.tb-lcd span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
+/* cenas (lista estilo UI24: SHOWS/SNAPSHOTS) */
+.sc-back { position: fixed; inset: 0; z-index: 90; }
+.sc-pop { position: absolute; top: 64px; right: 90px; width: min(94vw, 300px); max-height: calc(100vh - 90px); display: flex; flex-direction: column; background: #3b3f43; border: 1px solid #1a1c1e; border-radius: 12px; box-shadow: 0 6px 24px #000c; padding: 6px 8px 10px; }
+.sc-head { text-align: center; padding: 6px; font-size: 18px; font-weight: 700; color: #f2f2f2; }
+.sc-empty { padding: 20px; text-align: center; color: #9aa; }
+.sc-list { overflow-y: auto; background: #1f2326; border: 1px solid #5a5f64; min-height: 120px; max-height: 360px; flex: 1; }
+.sc-row { display: block; width: 100%; text-align: left; height: 40px; padding: 0 8px; border: 0; border-bottom: 1px solid #343a3e; background: transparent; color: #f2f2f2; font-size: 19px; font-weight: 700; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-row.cur { color: #6fd36f; }
+.sc-row.sel { background: #e6e6e6; color: #14181b; }
+.sc-panel { display: flex; }
+.sc-col { width: min(100%, 420px); }
+.sc-ttl { font-size: 18px; font-weight: 800; color: #f2f2f2; margin-bottom: 18px; }
+.sc-wrap { display: flex; gap: 12px; align-items: flex-start; }
+.sc-wrap .sc-list { width: 235px; max-height: 322px; }
+.sc-btns { display: flex; flex-direction: column; gap: 16px; }
+.sc-btns button { width: 70px; height: 34px; border: 1px solid #555; border-radius: 3px; background: linear-gradient(#4a4e52, #33373a); color: #eee; font-weight: 700; font-size: 14px; }
+.sc-btns button:disabled { opacity: 0.45; }

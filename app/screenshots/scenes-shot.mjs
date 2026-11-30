@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+const p = await ctx.newPage();
+p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+await p.goto('http://localhost:4179/?sim=1'); await p.waitForTimeout(1500);
+await p.locator('.tb-lcd').click(); await p.waitForTimeout(300);
+await p.screenshot({ path: 'screenshots/scenes-popup.png' });
+await p.mouse.click(600, 600);
+await p.locator('.tb-set').click(); await p.waitForTimeout(300);
+await p.getByText('SCENES', { exact: true }).first().click(); await p.waitForTimeout(300);
+await p.screenshot({ path: 'screenshots/scenes-panel.png' });
+await b.close();

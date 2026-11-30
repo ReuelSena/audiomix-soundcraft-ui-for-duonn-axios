@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { store, useDetail, useError, useReadOnly, useSelected } from './state/store.ts';
 import { TAB_COLORS } from './skin.ts';
 import { ChannelMenu } from './components/ChannelMenu.tsx';
+import { SceneRenameDialog, ScenesPopup } from './components/Scenes.tsx';
 import { Edit, type EditTab } from './views/Edit.tsx';
 import { Mixer, Sends } from './views/Mixer.tsx';
 import { Settings } from './views/Settings.tsx';
@@ -45,6 +46,8 @@ export function App() {
         )}
       </main>
       <ChannelMenu />
+      <ScenesPopup />
+      <SceneRenameDialog />
       {error && <div className="toast" role="alert">{error}</div>}
     </div>
   );

@@ -93,6 +93,13 @@ export class LocalSimTransport implements Transport {
         return;
       }
       this.apply(msg.changes);
+    } else if (msg.type === 'scene') {
+      if (!this.status.writeEnabled) {
+        this.emit({ type: 'error', code: 'read_only', message: 'Somente leitura' });
+        return;
+      }
+      if (msg.action === 'rename') this.apply({ [`scene.${msg.index}.name`]: (msg.name ?? '').trim() || `SCENE ${msg.index}` });
+      else this.apply({ 'scene.current': msg.index });
     } else if (msg.type === 'panic') {
       this.apply({ 'main.mute': true });
     } else if (msg.type === 'setWriteEnabled') {
