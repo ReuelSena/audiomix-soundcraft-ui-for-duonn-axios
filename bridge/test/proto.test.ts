@@ -68,3 +68,13 @@ describe('nomes (cmd 2e)', () => {
     expect(namePath(20)).toBeNull();
   });
 });
+
+import { nameWrite, namePathToIdx } from '../src/drivers/axios/proto.ts';
+describe('escrita de nome (cmd 2f)', () => {
+  it('reproduz o frame capturado no app web', () => {
+    expect(nameWrite(0, 'TESTE NOME CH1').toString('hex')).toBe('80122f005445535445204e4f4d45204348318ea0');
+    expect(namePathToIdx('ch.16.name')).toBe(15);
+    expect(namePathToIdx('aux.2.name')).toBe(29);
+    expect(namePathToIdx('ch.17.name')).toBeNull();
+  });
+});

@@ -200,3 +200,8 @@ Confirmado por diff (captura/dump-2026-11-26-01-27-28 + snapshot completo). Obs.
 - Rename feito por **outro cliente** gera push `2e 00 <texto>` mesa→clientes (visto como `80 0a 2e 00 TESTE2`).
 - **Cor**: mudar a cor do CH1 para azul gerou NOTIFY `0x0c96 = 6`. Falta stride por canal e tabela de cores (capturar mais cores e CH2).
 - **Escrever nome**: enviar `2e 00 <texto>` do cliente **não alterou** o nome (sem eco). O app oficial deve usar outro frame (suspeita: cmd `39`, protocolo texto `CHAVE=VALOR`, ex. `DEVNAME=`, `CMD=SCENEKEYLOCK`). Precisa de captura dos frames **cliente→mesa** (DevTools → Network → WS do app web em http://axios16e, ao renomear).
+
+### Captura do app web (har-ws-4, 2026-11-30) — decifrado
+- **Escrever nome: cmd `2f`** `2f <idx> <texto latin-1>` (ex.: `80 12 2f 00 "TESTE NOME CH1" 8e a0`); a mesa ecoa o frame e envia `2e <idx> <texto>` como push aos outros clientes. Implementado: `nameWrite`/`namePathToIdx` em proto.ts, `set('ch.N.name')` no driver. Limite de tamanho não medido (usamos 16).
+- **Cor do canal: WRITE em `0x0c96 + (n−1)`** (stride 1; CH2 = 0x0c97), valor = índice de cor. Observado: CH1 → 1, 3, 6 (azul), 7, 9; CH2 → 4. Tabela índice→cor a confirmar com o usuário.
+- Cmd `39` = texto `CHAVE=VALOR` (`LAYER=`, `DEVNAME=AXIOS16E`, `CMD=SCENEKEYLOCK`), só leitura de config no início; não é o rename.

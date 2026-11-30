@@ -7,6 +7,7 @@ export const CMD = {
   WRITE: 0x03,
   NOTIFY: 0x25,
   TICK: 0x2e,
+  NAME_WRITE: 0x2f,
   STATUS: 0x71,
 } as const;
 
@@ -109,4 +110,16 @@ export function namePath(idx: number): string | null {
   if (idx >= 0 && idx <= 15) return `ch.${idx + 1}.name`;
   if (idx >= 28 && idx <= 35) return `aux.${idx - 27}.name`;
   return null;
+}
+
+/** Escrita de nome (cmd 0x2f, capturado no app web): `2f <idx> <texto latin-1>`; a mesa ecoa o frame. */
+export const NAME_MAX = 16; // limite real não medido; app oficial usou 14 caracteres
+export const nameWrite = (idx: number, text: string): Buffer =>
+  encode(CMD.NAME_WRITE, [idx, ...Buffer.from(text.slice(0, NAME_MAX), 'latin1')]);
+export function namePathToIdx(path: string): number | null {
+  const m = /^(ch|aux)\.(\d+)\.name$/.exec(path);
+  if (!m) return null;
+  const n = Number(m[2]);
+  if (m[1] === 'ch') return n >= 1 && n <= 16 ? n - 1 : null;
+  return n >= 1 && n <= 8 ? n + 27 : null;
 }

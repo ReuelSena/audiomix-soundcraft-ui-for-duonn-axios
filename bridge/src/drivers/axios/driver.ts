@@ -5,7 +5,7 @@ import { lookup } from 'node:dns/promises';
 import WebSocket from 'ws';
 import type { ConnectionState, MixerCapabilities, MixerState, ParamValue } from '@axm/shared';
 import type { DriverEvents, MixerDriver } from '../types.ts';
-import { CMD, HEARTBEAT, NAME_COUNT, decode, decodeName, hex4, nameReq, namePath, read, write, type IdValue } from './proto.ts';
+import { CMD, HEARTBEAT, NAME_COUNT, decode, decodeName, hex4, nameReq, namePath, namePathToIdx, nameWrite, read, write, type IdValue } from './proto.ts';
 import { byId, byPath, capabilities, params } from './params.ts';
 import { METER_IDS, METER_ID_SET, meterMap, rawMeterLevels } from './meters.ts';
 
@@ -148,7 +148,13 @@ export class AxiosDriver implements MixerDriver {
 
   set(changes: Record<string, ParamValue>): Promise<void> {
     const next = new Map<number, number>();
+    const names: [number, string][] = [];
     for (const [path, value] of Object.entries(changes)) {
+      const ni = namePathToIdx(path);
+      if (ni !== null) {
+        names.push([ni, String(value)]);
+        continue;
+      }
       const e = byPath.get(path);
       if (!e) return Promise.reject(new Error(`unknown_param:${path}`));
       if (
@@ -164,6 +170,7 @@ export class AxiosDriver implements MixerDriver {
       for (const x of e.alsoWrite ?? []) next.set(x, r);
     }
     if (!this.online) return Promise.reject(new Error('not_connected'));
+    for (const [idx, text] of names) this.sendRaw(nameWrite(idx, text));
     const all: Promise<void>[] = [];
     for (const [id, r] of next) {
       this.raw.set(id, r); // otimista; o eco/NOTIFY confirma o estado neutro
@@ -396,6 +403,7 @@ export class AxiosDriver implements MixerDriver {
       case CMD.NOTIFY:
         return this.applyPairs(this.dedupeNotify(pairs));
       case CMD.TICK:
+      case CMD.NAME_WRITE: // eco da nossa escrita ou push de outro cliente
         return this.onName(raw);
       case CMD.STATUS:
         return; // conhecidos, sem uso por enquanto
