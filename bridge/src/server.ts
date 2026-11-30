@@ -7,6 +7,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { SCENE_COUNT, SCENE_NAME_MAX, decodeChanges, encodeChanges, sceneDefaultName, sceneNamePath } from '@axm/shared';
 import type { BridgeStatus, ClientMsg, ConnectionState, MixerState, ParamSpec, ParamValue, ServerMsg } from '@axm/shared';
 import type { MixerDriver } from './drivers/types.ts';
+import { Library } from './library.ts';
 
 export interface BridgeOptions {
   driver: MixerDriver;
@@ -14,6 +15,8 @@ export interface BridgeOptions {
   host?: string;
   staticDir?: string;
   writeEnabled?: boolean;
+  /** Arquivo JSON da biblioteca de shows/snapshots/cues. */
+  libraryFile?: string;
   /** Arquivo JSON onde a ponte guarda nomes de cenas e a cena atual (a mesa não permite ler). */
   scenesFile?: string;
 }
@@ -78,6 +81,21 @@ export async function createBridgeServer(opts: BridgeOptions): Promise<BridgeSer
   if (opts.scenesFile) {
     try { Object.assign(scenes, JSON.parse(await readFile(opts.scenesFile, 'utf8'))); } catch { /* primeira execução */ }
   }
+  // Biblioteca Shows → Snapshots → Cues (software; escreve só as diferenças na mesa ao carregar).
+  let library = new Library();
+  if (opts.libraryFile) {
+    try { library = Library.fromJSON(JSON.parse(await readFile(opts.libraryFile, 'utf8'))); } catch { /* primeira execução */ }
+  }
+  const persistLibrary = () => { if (opts.libraryFile) void writeFile(opts.libraryFile, JSON.stringify(library.toJSON())).catch(() => {}); };
+  /** Estado restaurável: só parâmetros conhecidos, sem os que exigem confirmação (48V). */
+  const capture = (): MixerState => {
+    const st: MixerState = {};
+    for (const [k, v] of Object.entries(driver.snapshot())) {
+      const sp = specs.get(k);
+      if (sp && !sp.confirm) st[k] = v;
+    }
+    return st;
+  };
   const persistScenes = () => { if (opts.scenesFile) void writeFile(opts.scenesFile, JSON.stringify(scenes, null, 2)).catch(() => {}); };
   const sceneState = (): MixerState => {
     const st: MixerState = { 'scene.current': scenes.current };
@@ -203,6 +221,37 @@ export async function createBridgeServer(opts: BridgeOptions): Promise<BridgeSer
     broadcast({ type: 'patch', changes, source: 'client' });
   }
 
+  async function onLib(c: Client, msg: Extract<ClientMsg, { type: 'lib' }>) {
+    const loads = msg.op === 'snap.load' || msg.op === 'cue.load';
+    if (loads) {
+      if (!writeEnabled) return err(c, 'read_only', 'modo somente-leitura');
+      if (mixer !== 'connected') return err(c, 'not_connected', 'mesa desconectada');
+    }
+    if ((loads || msg.op === 'snap.save' || msg.op === 'cue.save' || msg.op === 'snap.delete' || msg.op === 'show.delete') && msg.confirmed !== true) {
+      return err(c, 'invalid', 'operação exige confirmação (confirmed: true)');
+    }
+    if ((msg.op === 'snap.save' || msg.op === 'cue.save') && mixer !== 'connected') return err(c, 'not_connected', 'mesa desconectada');
+    let res;
+    try {
+      res = library.run(msg.op, { index: msg.index, snap: msg.snap, name: msg.name, data: msg.data }, capture);
+    } catch (e) {
+      return err(c, 'invalid', errMsg(e));
+    }
+    if (res.exported) send(c, { type: 'export', name: res.exported.name, data: res.exported.data });
+    if (res.apply) {
+      const now = driver.snapshot();
+      const diff: Record<string, ParamValue> = {};
+      for (const [k, v] of Object.entries(res.apply)) if (specs.has(k) && !specs.get(k)!.confirm && now[k] !== v) diff[k] = v;
+      try {
+        if (Object.keys(diff).length) await driver.set(diff);
+      } catch (e) {
+        err(c, 'invalid', errMsg(e));
+      }
+    }
+    persistLibrary();
+    broadcast({ type: 'library', library: library.view() });
+  }
+
   async function onMessage(c: Client, msg: ClientMsg) {
     switch (msg.type) {
       case 'set':
@@ -219,6 +268,8 @@ export async function createBridgeServer(opts: BridgeOptions): Promise<BridgeSer
         return driver.set({ 'main.mute': true }).catch((e) => err(c, 'invalid', errMsg(e)));
       case 'scene':
         return onScene(c, msg);
+      case 'lib':
+        return onLib(c, msg);
       default:
         return err(c, 'invalid', 'mensagem desconhecida');
     }
@@ -228,6 +279,7 @@ export async function createBridgeServer(opts: BridgeOptions): Promise<BridgeSer
     const c: Client = { ws, sources: [], lastMeter: 0, winStart: Date.now(), winCount: 0 };
     clients.add(c);
     send(c, { type: 'hello', caps, state: encodeChanges({ ...driver.snapshot(), ...sceneState() }) as MixerState, status: status() });
+    send(c, { type: 'library', library: library.view() });
     broadcastStatus();
     ws.on('message', (data) => {
       const now = Date.now();

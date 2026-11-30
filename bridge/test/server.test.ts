@@ -147,6 +147,26 @@ describe('websocket', () => {
     expect(q.changes['scene.current']).toBe(3);
   });
 
+  it('biblioteca: salva snapshot, altera, carrega e a ponte escreve só a diferença; 48V fica fora', async () => {
+    const c = await client();
+    expect(c.of('library')[0].library.shows[0].name).toBe('SHOW A');
+    c.send({ type: 'lib', op: 'snap.save', index: 0 });
+    expect((await c.waitFor((m) => m.type === 'error')).message).toContain('confirmação');
+    c.send({ type: 'lib', op: 'snap.save', index: 0, confirmed: true });
+    await c.waitFor((m) => m.type === 'library' && m.library.snapshot === 0);
+    bridge.setWriteEnabled(true);
+    const orig = driver.snapshot()['ch.1.fader'];
+    await driver.set({ 'ch.1.fader': -33 });
+    await sleep(150);
+    const received: Record<string, unknown>[] = [];
+    const o = driver.set.bind(driver);
+    driver.set = (ch) => { received.push(ch); return o(ch); };
+    c.send({ type: 'lib', op: 'snap.load', index: 0, confirmed: true });
+    await c.waitFor((m) => m.type === 'library' && m.library.snapshot === 0 && received.length > 0);
+    expect(received[0]).toEqual({ 'ch.1.fader': orig });
+    expect(Object.keys(received[0]!).some((k) => k.endsWith('.phantom'))).toBe(false);
+  });
+
   it('meters só após subscribeMeters e filtrados', async () => {
     const c = await client();
     await sleep(200);

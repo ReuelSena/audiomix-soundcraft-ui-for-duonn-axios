@@ -37,6 +37,7 @@ async function makeDriver(): Promise<MixerDriver> {
 const driver = await makeDriver();
 const bridge = await createBridgeServer({
   driver, port, writeEnabled: write, staticDir: values.static as string | undefined,
+  libraryFile: fileURLToPath(new URL(`../library-${driver.name}.json`, import.meta.url)),
   scenesFile: fileURLToPath(new URL(`../scenes-${driver.name}.json`, import.meta.url)),
 });
 

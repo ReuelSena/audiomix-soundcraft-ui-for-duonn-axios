@@ -26,8 +26,26 @@ export type ServerMsg =
   /** Meters (~20 fps), apenas das fontes assinadas pelo cliente. */
   | { type: 'meters'; frame: MeterFrame }
   | { type: 'status'; status: BridgeStatus }
+  /** Biblioteca de shows/snapshots/cues (guardada na ponte). Enviada ao conectar e a cada mudança. */
+  | { type: 'library'; library: LibraryView }
+  /** Resposta a lib 'show.export': o app baixa como arquivo. */
+  | { type: 'export'; name: string; data: unknown }
   /** Resposta a um 'set' recusado (somente-leitura, fora de faixa, sem confirmação...). */
   | { type: 'error'; code: 'read_only' | 'invalid' | 'unknown_param' | 'not_connected' | 'rate_limited' | 'unsupported'; message: string; path?: string };
+
+/** Visão leve da biblioteca (sem os estados). Snapshots/cues são do show ativo; índices -1 = nenhum. */
+export interface LibraryView {
+  shows: { name: string }[];
+  snapshots: { name: string; saved: boolean }[];
+  cues: string[];
+  show: number;
+  snapshot: number;
+  cue: number;
+}
+export type LibOp =
+  | 'show.new' | 'show.load' | 'show.rename' | 'show.delete' | 'show.export' | 'show.import'
+  | 'snap.load' | 'snap.save' | 'snap.rename' | 'snap.delete'
+  | 'cue.load' | 'cue.save' | 'cue.rename' | 'cue.delete';
 
 export interface BridgeStatus {
   mixer: ConnectionState;
@@ -48,4 +66,6 @@ export type ClientMsg =
   /** Pânico: muta o MAIN. Permitido mesmo em somente-leitura (mutar é a ação segura). */
   | { type: 'panic' }
   /** Cenas: index 1-based. recall/save exigem confirmed:true (mudam a mesa inteira / sobrescrevem). rename leva name. */
+  /** Biblioteca. index = alvo; snap = snapshot pai (cues). load/save de snapshot/cue exigem confirmed (load também exige ESCRITA). */
+  | { type: 'lib'; op: LibOp; index?: number; snap?: number; name?: string; data?: unknown; confirmed?: boolean }
   | { type: 'scene'; action: 'recall' | 'save' | 'rename'; index: number; name?: string; confirmed?: boolean };
