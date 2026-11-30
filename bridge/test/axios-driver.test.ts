@@ -209,7 +209,7 @@ describe('AxiosDriver × mock-axios', () => {
     await waitFor(() => d1Rec.statuses.filter((s) => s.s === 'connected').length >= 2, 15000, 100);
     const seq = d1Rec.statuses.map((s) => s.s);
     expect(seq.slice(0, 5)).toEqual(['connecting', 'connected', 'error', 'connecting', 'connected']);
-    const fulls = d1Rec.patches.filter((p) => Object.keys(p).length === params.length);
+    const fulls = d1Rec.patches.filter((p) => Object.keys(p).length >= params.length);
     expect(fulls).toHaveLength(2);
     expect(fulls[1]!['ch.1.mute']).toBe(true);
     // d2 não caiu

@@ -53,3 +53,18 @@ describe('escalas', () => {
     expect(faderToDb(1300)).toBe(10);
   });
 });
+
+import { decodeName, namePath } from '../src/drivers/axios/proto.ts';
+describe('nomes (cmd 2e)', () => {
+  it('decodifica resposta do HAR e mapeia caminhos', () => {
+    const f = decode(Buffer.from('80042e00 '.replace(/ /g, '') + '', 'hex')); // só para garantir import
+    expect(f.cmd).toBe(0x2e);
+    const raw = Buffer.from([0x01, 0x4b, 0x49, 0x43, 0x4b]);
+    expect(decodeName(raw)).toEqual({ idx: 1, text: 'KICK' });
+    expect(decodeName(Buffer.from([0x06]))).toEqual({ idx: 6, text: '' });
+    expect(namePath(0)).toBe('ch.1.name');
+    expect(namePath(15)).toBe('ch.16.name');
+    expect(namePath(29)).toBe('aux.2.name');
+    expect(namePath(20)).toBeNull();
+  });
+});

@@ -185,3 +185,12 @@ Confirmado por diff (captura/dump-2026-11-26-01-27-28 + snapshot completo). Obs.
 - Salvar cena 1 e cena 2 **não alterou nenhum registrador** em 0x0000–0x0fff (só o ruído `0x33`/`0xce0`). 0x1000–0x2fff respondem tudo 0.
 - Conclusão: o "número da cena atual" e o salvar/chamar cena não são registradores u16 legíveis por READ. Provável comando próprio do protocolo (cmds `04`, `2e`, `71` ainda sem decifrar) ou texto `CMD=SCENE...`.
 - Próximo passo: capturar o tráfego do app oficial (HAR/`mapear-axios.js`) ao salvar/chamar cena, olhando frames que NÃO são READ/WRITE/NOTIFY.
+
+## Cmds `2e`, `04`, `71` — análise offline dos HAR (2026-11-30)
+- **`2e` = NOMES.** Cliente envia `2e <idx>` (idx 0x00–0x3b, 60 pedidos no início da sessão); a mesa responde `2e <idx> <texto latin-1>`. Resposta só com o índice (sem texto) = nome vazio. Sem frame de nome por canal no estado (por isso nomes nunca apareciam em READ/NOTIFY).
+  - idx 0–15 = CH1–CH16 (HAR: `HH/SNARE, KICK, OVER DRUM, TONS, FRANCISCO, VALTER, "", OVER PERC, BASS, GUITAR MARCINHO, KEY ELIEL, KEY CHICÃO, GUITAR 2 MARCELO, "", "", ""`).
+  - idx 29 = `AUX2` (único nome fora dos canais). Hipótese: idx 28 = AUX1 … 35 = AUX8; 16–27 e 36–59 (FX, DCA, mute groups, Main?) a confirmar.
+  - Respostas chegam fora de ordem e fora do passo do pedido (a mesa agrupa); casar por idx, nunca por ordem.
+  - Limite de tamanho do nome e **frame de escrita de nome**: não capturado (HAR só tem leitura) → precisa de captura com a mesa (renomear um canal).
+- **`04`**: cliente envia `04 <n>` com n = 01..10 (hex, 16 valores) logo após o início; a mesa ecoa o mesmo frame, sem dados. Sem payload útil visto; provável handshake/paginação (cores? 16 = uma por canal?). Não é solo. **Hipótese de cores por canal a testar:** mudar a cor de CH1 na mesa e capturar frames `04`/`2e`.
+- **`71`**: mesa→cliente, 13 bytes, alterna `00 06 01 1f 00 00 00 00 00 00 02 08` e `80 00…00`. Periódico (~0,5 s), independente de ações → status/heartbeat da mesa. Ignorar.

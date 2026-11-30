@@ -96,3 +96,17 @@ export const dbToFader = (db: number): number => (db === -Infinity ? 0 : Math.ro
 /** Send: bit15 = PRE, bits 0..14 = nível (escala do fader). */
 export const sendDecode = (v: number): { pre: boolean; level: number } => ({ pre: !!(v & 0x8000), level: v & 0x7fff });
 export const sendEncode = (pre: boolean, level: number): number => (pre ? 0x8000 : 0) | (level & 0x7fff);
+
+// ---- Nomes (cmd 0x2e): cliente `2e <idx>` → mesa `2e <idx> <texto latin-1>` (sem texto = vazio) ----
+export const NAME_COUNT = 60;
+export const nameReq = (idx: number): Buffer => encode(CMD.TICK, [idx]);
+export function decodeName(payload: Uint8Array): { idx: number; text: string } | null {
+  if (payload.length < 1) return null;
+  return { idx: payload[0]!, text: Buffer.from(payload.subarray(1)).toString('latin1') };
+}
+/** idx 0–15 = CH1–16; idx 28–35 = AUX1–8 (AUX2 = 29 confirmado no HAR; o resto é hipótese). */
+export function namePath(idx: number): string | null {
+  if (idx >= 0 && idx <= 15) return `ch.${idx + 1}.name`;
+  if (idx >= 28 && idx <= 35) return `aux.${idx - 27}.name`;
+  return null;
+}

@@ -5,7 +5,7 @@ import { lookup } from 'node:dns/promises';
 import WebSocket from 'ws';
 import type { ConnectionState, MixerCapabilities, MixerState, ParamValue } from '@axm/shared';
 import type { DriverEvents, MixerDriver } from '../types.ts';
-import { CMD, HEARTBEAT, decode, hex4, read, write, type IdValue } from './proto.ts';
+import { CMD, HEARTBEAT, NAME_COUNT, decode, decodeName, hex4, nameReq, namePath, read, write, type IdValue } from './proto.ts';
 import { byId, byPath, capabilities, params } from './params.ts';
 import { METER_IDS, METER_ID_SET, meterMap, rawMeterLevels } from './meters.ts';
 
@@ -239,6 +239,25 @@ export class AxiosDriver implements MixerDriver {
     this.status('connected');
     this.doneFirstAttempt();
     this.updateMeterPolling();
+    void this.fetchNames(ws);
+  }
+
+  /** Pede os nomes (cmd 0x2e), espaçados como o app oficial; falha aqui não derruba a conexão. */
+  private async fetchNames(ws: WebSocket): Promise<void> {
+    for (let i = 0; i < NAME_COUNT; i++) {
+      if (ws !== this.ws || this.stopped) return;
+      this.sendRaw(nameReq(i));
+      await new Promise((r) => setTimeout(r, 30));
+    }
+  }
+
+  private onName(raw: Buffer): void {
+    const n = decodeName(raw);
+    const path = n && namePath(n.idx);
+    if (!n || !path) return;
+    if (this.state[path] === n.text) return;
+    this.state[path] = n.text;
+    this.emitPatch({ [path]: n.text });
   }
 
   private tick(): void {
@@ -360,7 +379,7 @@ export class AxiosDriver implements MixerDriver {
       }
       this.rx = this.rx.subarray(total);
       try {
-        this.handleFrame(dec.cmd, dec.pairs ?? []);
+        this.handleFrame(dec.cmd, dec.pairs ?? [], dec.raw);
       } catch (e) {
         this.log(`axios: erro tratando frame ${frame.toString('hex')}: ${(e as Error).message}`);
       }
@@ -368,7 +387,7 @@ export class AxiosDriver implements MixerDriver {
     if (this.rx.length === 0) this.rx = Buffer.alloc(0);
   }
 
-  private handleFrame(cmd: number, pairs: IdValue[]): void {
+  private handleFrame(cmd: number, pairs: IdValue[], raw: Buffer = Buffer.alloc(0)): void {
     switch (cmd) {
       case CMD.READ:
         return this.onReadReply(pairs);
@@ -377,6 +396,7 @@ export class AxiosDriver implements MixerDriver {
       case CMD.NOTIFY:
         return this.applyPairs(this.dedupeNotify(pairs));
       case CMD.TICK:
+        return this.onName(raw);
       case CMD.STATUS:
         return; // conhecidos, sem uso por enquanto
       default:
