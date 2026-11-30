@@ -1,5 +1,5 @@
 // Tabela de parâmetros confirmados: caminho neutro ⇄ ID Axios, com conversores.
-import type { MixerCapabilities, ParamSpec, ParamValue } from '@axm/shared';
+import { CH_COLORS, type MixerCapabilities, type ParamSpec, type ParamValue } from '@axm/shared';
 import { CH_BASE, CH_STRIDE, dbToFader, faderToDb, sendDecode, sendEncode } from './proto.ts';
 
 export interface ParamEntry {
@@ -88,7 +88,7 @@ const SEND_DESTS_ID: [string, number, boolean][] = [
 ];
 
 /** Paleta de cores de canal da Axios: índice cru 1..12 (ordem de leitura do seletor); 0 = sem cor (CLR). */
-export const CH_COLORS = ['#888888', '#4577c9', '#5a1af0', '#00d4d4', '#8a9a30', '#00c050', '#00a8ff', '#a010f0', '#f0d840', '#ff0048', '#ff6060', '#ff10ff', '#c86428'];
+export { CH_COLORS };
 const hexRgb = (h: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)) as [number, number, number];
 export function colorToRaw(v: ParamValue): number {
   if (typeof v === 'number') return clamp(Math.round(v), 0, 12);
@@ -285,6 +285,11 @@ export function capabilities(): MixerCapabilities {
     model: 'Duonn Axios 16E',
     channels: 16, aux: 8, fx: 2, dca: 4, muteGroups: 4, eqBands: 4,
     hasGate: true, hasComp: true, scenes: 0,
-    params: entries.map((e) => e.spec),
+    // Nomes não são registradores (cmd 2e/2f): specs virtuais, tratados em AxiosDriver.set().
+    params: [
+      ...entries.map((e) => e.spec),
+      ...Array.from({ length: NCH }, (_, i): ParamSpec => ({ path: `ch.${i + 1}.name`, kind: 'text', group: 'channel' })),
+      ...Array.from({ length: 8 }, (_, i): ParamSpec => ({ path: `aux.${i + 1}.name`, kind: 'text', group: 'aux' })),
+    ],
   };
 }

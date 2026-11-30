@@ -33,6 +33,7 @@ interface Props {
 /** Strip de canal estilo UI24 (112 px): LCD, pan, MUTE/SOLO (ou MUTE/PRE/POST PROC), meter, fader, nome. */
 function ChannelStripImpl({ n, dest, label = true }: Props) {
   const name = useParam(P.ch(n, 'name'), `CH ${n}`);
+  const chColor = useParam(P.ch(n, 'color'), '');
   const fader = useParam(P.ch(n, 'fader'), 0);
   const mute = useParam(P.ch(n, 'mute'), false);
   const solo = useParam(P.ch(n, 'solo'), false);
@@ -59,7 +60,7 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
       <div className="ch-mid" />
       <div className="ch-bot" />
       {label && (
-        <button type="button" className="ch-lab" onClick={pick} title="Toque: seleciona · 2º toque: EDIT">
+        <button type="button" className="ch-lab" style={chColor && chColor !== '#888888' ? { ['--chc' as string]: chColor } : undefined} onClick={pick} title="Toque: seleciona · 2º toque: EDIT">
           {name}
         </button>
       )}

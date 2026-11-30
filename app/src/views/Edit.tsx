@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { P, SEND_DESTS } from '@axm/shared';
+import { CH_COLORS, NAME_MAX, P, SEND_DESTS } from '@axm/shared';
 import { Btn } from '../components/Btn.tsx';
 import { ChannelStrip } from '../components/ChannelStrip.tsx';
 import { Fader } from '../components/Fader.tsx';
@@ -62,6 +62,45 @@ function VParam({ title, value, unit, top, bottom, pos, cap = 'FADER_UI_B.png', 
   );
 }
 
+/** Editor de nome (campo de texto) e cor (paleta de 12 + CLR) do canal. */
+function NameColor({ n }: { n: number }) {
+  const name = useParam(P.ch(n, 'name'), '');
+  const color = useParam(P.ch(n, 'color'), CH_COLORS[0] as string);
+  const hasName = !!useSpec(P.ch(n, 'name'));
+  const hasColor = !!useSpec(P.ch(n, 'color'));
+  const [draft, setDraft] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const commit = () => {
+    if (draft !== null && draft !== name && store.canWrite()) store.set(P.ch(n, 'name'), draft.slice(0, NAME_MAX));
+    setDraft(null);
+  };
+  if (!hasName && !hasColor) return null;
+  return (
+    <div className="in-nc">
+      {hasName && (
+        <label className="nc-name">NOME
+          <input type="text" maxLength={NAME_MAX} placeholder={`CH ${n}`} value={draft ?? name}
+            onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(null); e.currentTarget.blur(); } }} />
+        </label>
+      )}
+      {hasColor && (
+        <div className="nc-color">
+          <button type="button" className="nc-cur" style={{ background: color }} title="Cor do canal" onClick={() => setOpen(!open)}>COR</button>
+          {open && (
+            <div className="nc-pal">
+              {CH_COLORS.map((c, i) => (
+                <button key={i} type="button" className={c === color ? 'on' : ''} style={i === 0 ? undefined : { background: c }} title={i === 0 ? 'Sem cor (CLR)' : `Cor ${i}`}
+                  onClick={() => { if (store.canWrite()) { store.set(P.ch(n, 'color'), c); setOpen(false); } }}>{i === 0 ? 'CLR' : ''}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function InputTab({ n }: { n: number }) {
   const name = useParam(P.ch(n, 'name'), `CH ${n}`);
   const gain = useParam(P.ch(n, 'gain'), 0);
@@ -113,6 +152,7 @@ function InputTab({ n }: { n: number }) {
               <div className="tg"><Btn off="HIZ-OFF2.png" on="HIZ-ON2.png" active={hiz} onClick={() => set('hiz', !hiz)} title="Hi-Z" /><span>HI-Z<Tent path={P.ch(n, 'hiz')} /></span></div>
             )}
           </div>
+          <NameColor n={n} />
           {hasPan && (
             <div className="in-pan">
               <div className="hp-l">PAN<Tent path={P.ch(n, 'pan')} /><b>{fmtPan(pan)}</b></div>

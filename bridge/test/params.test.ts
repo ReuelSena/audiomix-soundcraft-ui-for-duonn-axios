@@ -57,7 +57,7 @@ describe('tabela', () => {
     expect(get('ch.1.phantom').spec.confirm).toBe(true);
     const c = capabilities();
     expect(c.channels).toBe(16);
-    expect(c.params.length).toBe(params.length);
+    expect(c.params.length).toBe(params.length + 16 + 8); // + nomes virtuais (ch/aux)
   });
 });
 

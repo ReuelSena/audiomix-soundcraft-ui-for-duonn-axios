@@ -76,3 +76,7 @@ export const P = {
 /** Destinos de send na ordem da mesa. */
 export const SEND_DESTS = ['aux1', 'aux2', 'aux3', 'aux4', 'aux5', 'aux6', 'aux7', 'aux8', 'fx1', 'fx2'] as const;
 export type SendDest = (typeof SEND_DESTS)[number];
+
+/** Paleta de cores de canal (índice cru da mesa Axios 1..12 = ordem do seletor; 0 = sem cor). */
+export const CH_COLORS = ['#888888', '#4577c9', '#5a1af0', '#00d4d4', '#8a9a30', '#00c050', '#00a8ff', '#a010f0', '#f0d840', '#ff0048', '#ff6060', '#ff10ff', '#c86428'] as const;
+export const NAME_MAX = 16;
