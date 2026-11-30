@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { P } from '@axm/shared';
+import { chMenu } from '../state/chmenu.ts';
 import { store, useChName, useParam, useSelected, useSpec } from '../state/store.ts';
 import { fmtLcd } from '../state/taper.ts';
 import { Btn } from './Btn.tsx';
@@ -52,6 +53,14 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
   const shown = sends ? sendLevel : fader;
   const set = (p: string, v: number | boolean) => store.set(P.ch(n, p), v);
   const [panLcd, touchPan] = usePanLcd();
+  const lp = useRef<{ t?: number; fired: boolean }>({ fired: false });
+  const lpStart = (e: React.PointerEvent) => {
+    const { clientX: x, clientY: y } = e;
+    lp.current.fired = false;
+    window.clearTimeout(lp.current.t);
+    lp.current.t = window.setTimeout(() => { lp.current.fired = true; chMenu.open(n, x, y); }, 500);
+  };
+  const lpStop = () => window.clearTimeout(lp.current.t);
   const pick = () => (selected ? store.openDetail(n) : store.select(n));
 
   return (
@@ -60,7 +69,10 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
       <div className="ch-mid" />
       <div className="ch-bot" />
       {label && (
-        <button type="button" className="ch-lab" style={chColor && chColor !== '#888888' ? { ['--chc' as string]: chColor } : undefined} onClick={pick} title="Toque: seleciona · 2º toque: EDIT">
+        <button type="button" className="ch-lab" style={chColor && chColor !== '#888888' ? { ['--chc' as string]: chColor } : undefined} onClick={() => { if (lp.current.fired) { lp.current.fired = false; return; } pick(); }}
+          onPointerDown={lpStart} onPointerUp={lpStop} onPointerLeave={lpStop} onPointerCancel={lpStop}
+          onContextMenu={(e) => { e.preventDefault(); chMenu.open(n, e.clientX, e.clientY); }}
+          title="Toque: seleciona · 2º toque: EDIT · Segure: menu do canal">
           {name}
         </button>
       )}

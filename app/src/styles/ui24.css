@@ -502,3 +502,23 @@ button { font-family: var(--font); }
 .nc-pal { position: absolute; top: 100%; left: 0; z-index: 20; display: grid; grid-template-columns: repeat(7, 36px); gap: 6px; padding: 8px; background: #151515; border: 1px solid #555; border-radius: 4px; }
 .nc-pal button { width: 36px; height: 36px; border: 1px solid #333; border-radius: 2px; background: #444; color: #fff; font-size: 10px; }
 .nc-pal button.on { outline: 2px solid #fff; }
+
+/* menu de canal (pressão longa) */
+.cm-back { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.35); }
+.cm-menu { position: fixed; width: 200px; background: #f2f2f2; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 18px #000a; }
+.cm-menu .cm-t { text-align: center; padding: 8px; font-weight: 700; color: #c8642d; background: #e4e4e4; }
+.cm-menu button { display: block; width: 100%; text-align: left; padding: 9px 10px; border: 0; border-top: 1px solid #ccc; background: #fff; color: #111; font-weight: 700; font-size: 14px; }
+.cm-menu button:disabled { color: #9a8; opacity: 0.55; }
+.cm-dlg { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); width: min(92vw, 360px); padding: 16px; text-align: center; background: rgba(15, 18, 22, 0.97); border: 1px solid #555; border-radius: 10px; color: #fff; }
+.cm-nav { display: flex; justify-content: space-between; margin-bottom: 14px; }
+.cm-nav button { width: 70px; height: 36px; border: 0; background: #2f5a70; color: #fff; font-size: 20px; border-radius: 3px; }
+.cm-dlg input { width: 70%; height: 38px; background: #0e1114; color: #fff; border: 1px solid #777; text-align: center; font-size: 18px; }
+.cm-title { margin: 14px 0; font-weight: 800; letter-spacing: 0.5px; }
+.cm-title.top { color: #c8642d; margin-top: 0; }
+.cm-act { display: flex; justify-content: space-between; gap: 12px; }
+.cm-act button { flex: 1; height: 34px; border-radius: 3px; border: 1px solid #555; font-weight: 700; color: #ddd; }
+.cm-act .ok { background: #2c5a34; }
+.cm-act .cancel { background: #5a2f33; }
+.cm-pal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cm-pal button { height: 44px; border: 1px solid #333; background: #1a1a1a; color: #fff; font-weight: 800; border-radius: 2px; }
+.cm-pal button.on { outline: 2px solid #fff; }
