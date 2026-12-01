@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { P, SEND_DESTS } from '@axm/shared';
 import { Btn } from '../components/Btn.tsx';
 import { ChannelStrip } from '../components/ChannelStrip.tsx';
+import { FxPanel } from '../components/FxPanel.tsx';
 import { Fader } from '../components/Fader.tsx';
 import { MainStrip } from '../components/MainStrip.tsx';
 import { Meter } from '../components/Meter.tsx';
@@ -265,12 +266,13 @@ function DynTab({ n, kind }: { n: number; kind: 'gate' | 'comp' }) {
 }
 
 // ---------- SENDS (por canal) ----------
-function SendCol({ n, dest }: { n: number; dest: string }) {
+function SendCol({ n, dest, sel, onSel }: { n: number; dest: string; sel?: boolean; onSel?: () => void }) {
   const lv = P.send(n, dest, 'level'), pr = P.send(n, dest, 'pre');
   const level = useParam(lv, -Infinity);
   const pre = useParam(pr, false);
   const hasL = !!useSpec(lv), hasP = !!useSpec(pr);
   const fxd = dest.startsWith('fx');
+  const fxType = useParam<string>(`fx.${dest.replace(/\D/g, '')}.type`, '');
   if (!hasL) return null;
   return (
     <div className="scol">
@@ -278,7 +280,11 @@ function SendCol({ n, dest }: { n: number; dest: string }) {
       <div className="scol-b"><Btn className="b-smute" off="MUTE-SC-OFF.png" disabled title="Mute do send (aguardando mapeamento)" /></div>
       <div className="scol-f"><Fader value={level} maxDb={0} onChange={(v) => store.set(lv, v)} cap={fxd ? 'blue' : 'yellow'} label={`Send ${dest}`} /></div>
       <div className="scol-b"><Btn className="b-spre" off="PRE-OFF.png" on="PRE.png" active={pre} disabled={!hasP} onClick={() => store.set(pr, !pre)} title="PRE / POST fader" /></div>
-      <div className="scol-l">{dest.replace(/(\D+)(\d+)/, '$1 $2').toUpperCase()}<Tent path={pr} /></div>
+      {fxd && onSel ? (
+        <button type="button" className={'scol-fx' + (sel ? ' on' : '')} onClick={onSel} title="Parâmetros do efeito">{(fxType.replace('REVERB ', 'REV ') || dest.toUpperCase()).slice(0, 10)}</button>
+      ) : (
+        <div className="scol-l">{dest.replace(/(\D+)(\d+)/, '$1 $2').toUpperCase()}<Tent path={pr} /></div>
+      )}
     </div>
   );
 }
@@ -286,10 +292,14 @@ function SendCol({ n, dest }: { n: number; dest: string }) {
 function SendsTab({ n, kind }: { n: number; kind: 'aux' | 'fx' }) {
   const name = useChName(n);
   const dests = SEND_DESTS.filter((d) => d.startsWith(kind));
+  const [fxSel, setFxSel] = useState(1);
   return (
     <div className="ed-pane sendsp">
       <h3 className="ed-title">{kind === 'aux' ? 'AUX' : 'FX'} SENDS: <span>{name}</span></h3>
-      <div className="scols">{dests.map((d) => <SendCol key={d} n={n} dest={d} />)}</div>
+      <div className="sendsp-b">
+        <div className="scols">{dests.map((d, i) => <SendCol key={d} n={n} dest={d} sel={kind === 'fx' && fxSel === i + 1} onSel={kind === 'fx' ? () => setFxSel(i + 1) : undefined} />)}</div>
+        {kind === 'fx' && <FxPanel n={fxSel} />}
+      </div>
     </div>
   );
 }

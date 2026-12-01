@@ -570,20 +570,47 @@ button { font-family: var(--font); }
 .fd-lk i.l { left: 50px; border-left: 0; border-right-color: #f0782c; }
 .fd-lk i.r { left: -4px; border-right: 0; border-left-color: #f0782c; }
 
-/* ---------- EDITOR DE EFEITOS (FX1/FX2) ---------- */
-.dtabs button.dt-fx { margin-left: auto; margin-right: 8px; width: 110px; }
-.fxe { flex: 1; min-height: 0; overflow: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 26px; background: #123f4a; }
-.fxe-top { display: flex; gap: 18px; align-items: flex-start; min-height: 130px; }
-.fxe-name { width: 130px; height: 64px; display: grid; place-items: center; font-size: 22px; color: #dfe6ea; background: linear-gradient(#5c6165, #44484c); border-radius: 4px; }
-.fxe-tile { width: 225px; height: 128px; border-radius: 4px; background: #383c40; border: 1px solid #2a2d30; touch-action: none; cursor: ns-resize; outline-offset: 2px; user-select: none; }
-.fxe-tile.off { opacity: .45; cursor: default; }
-.fxe-th { height: 26px; display: grid; place-items: center; font-size: 13px; letter-spacing: .3px; color: #dfe6ea; background: #5a5f63; border-radius: 3px 3px 0 0; }
-.fxe-tv { height: 100px; display: grid; place-items: center; font-size: 20px; color: #f2f5f7; }
-.fxe-tap { width: 112px; height: 128px; margin-left: auto; font-size: 18px; color: #dfe6ea; background: linear-gradient(#4b4f53, #33373a); border: 1px solid #2a2d30; border-radius: 4px; }
-.fxe-tap:disabled { opacity: .5; }
-.fxe-wait { align-self: center; color: #9db3ba; }
-.fxe-grid { display: grid; grid-template-columns: repeat(4, minmax(120px, 225px)); gap: 8px 8px; margin-left: 148px; }
-.fxe-type { height: 92px; font-size: 17px; color: #e4e9ec; background: linear-gradient(#5b5f63, #3a3d40); border: 1px solid #2a2d30; border-radius: 4px; cursor: pointer; }
-.fxe-type.on { background: linear-gradient(#22a83a, #067a1c); color: #fff; }
-.fxe-type:disabled { opacity: .5; cursor: default; }
-@media (max-width: 700px) { .fxe-grid { margin-left: 0; grid-template-columns: repeat(2, 1fr); } .fxe-tile { width: 150px; } }
+/* ---------- EDIT → FX SENDS: painel de parâmetros do efeito (estilo UI24) ---------- */
+.sendsp-b { flex: 1; min-height: 0; display: flex; gap: 16px; }
+.sendsp-b .scols { flex: 1; min-width: 0; justify-content: flex-start; }
+.scol-fx { flex: none; width: 88px; height: 30px; margin-top: 6px; border: 0; border-radius: 3px; font-size: 15px; color: #d6d8da; background: linear-gradient(#e9eaec, #b9bcc0); color: #25282b; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.scol-fx.on { background: linear-gradient(#f2a45a, #cf7a2c); color: #fff; }
+.fxp { position: relative; flex: none; width: 400px; display: flex; flex-direction: column; min-height: 0; }
+.fxp-h { margin: 0 0 6px; text-align: right; font-size: 21px; font-weight: 600; color: #e8ecef; white-space: nowrap; }
+.fxp-h span { color: #6aa0d8; }
+.fxp-plate { flex: none; height: 78px; display: flex; align-items: stretch; gap: 10px; padding: 8px 10px; background: linear-gradient(#1c4fa8, #123577); border: 1px solid #0a1d44; border-radius: 3px; }
+.fxp-brand { width: 92px; display: flex; flex-direction: column; justify-content: center; font-size: 26px; font-weight: 700; color: #e8eef9; letter-spacing: 1px; }
+.fxp-brand small { font-size: 12px; font-weight: 400; letter-spacing: 0; }
+.fxp-name { flex: 1; position: relative; border: 1px solid #07101f; border-radius: 3px; background: #050607; color: #f3e65a; font-size: 20px; font-weight: 600; cursor: pointer; }
+.fxp-name i, .fxp-pre i { position: absolute; left: 8px; top: 2px; font-style: normal; font-size: 10px; font-weight: 400; color: #cfd8ee; }
+.fxp-name:disabled { cursor: default; opacity: .6; }
+.fxp-pre { position: relative; width: 38px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.fxp-pre i { left: 2px; top: -2px; }
+.fxp-pre button { height: 22px; border: 0; border-radius: 2px; background: linear-gradient(#e9eaec, #a9adb2); font-size: 11px; color: #25282b; cursor: pointer; }
+.fxp-pre button:disabled { opacity: .5; cursor: default; }
+.fxp-ctls { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 22px; padding: 8px 0 0; }
+.fxp-col { width: 88px; display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.fxp-row { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 10px; }
+.fxp-lcd { flex: none; width: 76px; height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #070809; border: 1px solid #25282b; border-radius: 3px; font-family: 'Share Tech Mono', ui-monospace, monospace; color: #3fe0ee; line-height: 1.05; text-shadow: 0 0 5px #19a6b3; }
+.fxp-lcd span { font-size: 12px; }
+.fxp-lcd b { font-size: 13px; font-weight: 400; }
+.fxp-sl.v { flex: 1; min-height: 0; width: 60px; position: relative; }
+.fxp-sl.v .sl-rail { left: 30px; top: 45px; bottom: 45px; width: 0; }
+.fxp-sl.v::before { content: ''; position: absolute; left: 28.5px; width: 3px; top: 45px; bottom: 45px; background: #050506; }
+.fxp-sl.h { position: relative; flex: 1; height: 40px; }
+.fxp-sl.h::before { content: ''; position: absolute; left: 0; right: 0; top: 19px; height: 3px; background: #050506; }
+.fxp-sl.h .sl-rail { left: 20px; right: 20px; top: 20px; height: 0; }
+.fxp-ctls:has(.fxp-row) .fxp-col { padding-bottom: 60px; }
+.fxp-back { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .45); display: grid; place-items: center; }
+.fxp-pop { width: min(92vw, 440px); background: #26292c; border: 1px solid #14161a; border-radius: 4px; box-shadow: 0 8px 28px #000c; }
+.fxp-pop-t { padding: 10px 14px; font-size: 20px; font-weight: 600; text-align: center; color: #e8ecef; }
+.fxp-pop-b { display: flex; gap: 10px; padding: 0 12px 14px; }
+.fxp-list { flex: 1; max-height: 52vh; overflow-y: auto; background: #1d2023; border: 1px solid #14161a; }
+.fxp-list button { display: block; width: 100%; height: 40px; padding: 0 12px; text-align: left; border: 0; border-bottom: 1px solid #2c3035; background: transparent; color: #e8ecef; font-size: 19px; cursor: pointer; }
+.fxp-list button.cur { color: #6fd36f; }
+.fxp-list button.sel { background: #3a3f44; }
+.fxp-pop-btns { display: flex; flex-direction: column; gap: 8px; }
+.fxp-pop-btns button { width: 90px; height: 42px; border: 1px solid #14161a; border-radius: 3px; background: linear-gradient(#41464a, #2e3235); color: #d6d8da; font-size: 17px; cursor: pointer; }
+@media (max-width: 900px) { .sendsp-b { flex-direction: column; overflow-y: auto; } .fxp { width: 100%; min-height: 420px; } }
+.fxp-sl.h .sl-cap { width: 64px; height: 44px; top: -22px; }
+.fxp-pre { padding-top: 14px; }

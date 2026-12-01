@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { SEND_DESTS } from '@axm/shared';
-import { FxEditor } from '../components/FxEditor.tsx';
 import { ChannelStrip } from '../components/ChannelStrip.tsx';
 import { AuxMasterStrip, MainStrip } from '../components/MainStrip.tsx';
 import { useCaps } from '../state/store.ts';
@@ -33,7 +31,6 @@ export function Mixer({ onView }: { onView: (v: View) => void }) {
 export function Sends({ kind, dest, onDest }: { kind: 'aux' | 'fx'; dest: string; onDest: (d: string) => void }) {
   const dests = SEND_DESTS.filter((d) => d.startsWith(kind));
   const cur = dests.includes(dest as (typeof dests)[number]) ? dest : dests[0];
-  const [editFx, setEditFx] = useState(false);
   return (
     <div className={'mixer sends ' + kind}>
       <div className="sends-l">
@@ -43,11 +40,8 @@ export function Sends({ kind, dest, onDest }: { kind: 'aux' | 'fx'; dest: string
               {d.replace(/(\D+)(\d+)/, '$1 $2').toUpperCase()}
             </button>
           ))}
-          {kind === 'fx' && (
-            <button type="button" className={'dt-fx' + (editFx ? ' on' : '')} aria-pressed={editFx} onClick={() => setEditFx(!editFx)} title="Tipo e parâmetros do efeito">EFFECTS</button>
-          )}
         </div>
-        {kind === 'fx' && editFx ? <FxEditor dest={cur} /> : <Strips dest={cur} />}
+        <Strips dest={cur} />
       </div>
       <AuxMasterStrip dest={cur} />
       <MainStrip />
