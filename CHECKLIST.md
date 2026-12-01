@@ -38,7 +38,7 @@ Plano completo: [contexto/08-plano-app.md](contexto/08-plano-app.md). Agente res
 ## F4 — Telas restantes
 - [x] Detalhe do canal (controles próprios por parâmetro) [S] — EQ/Gate/Comp/DCA aguardam F1
 - [ ] EQ gráfico interativo, Gate, Comp com curvas [O]
-- [~] AUX/FX sends-on-fader ✔ · DCA · Mute groups · FX · Main/link · Cenas · Config [S] — Shows/Snapshots/Cues ✔ (LCD do header + aba SHOWS em Settings; snapshot = estado inteiro guardado na ponte, cue = diff) + cenas nativas da mesa em "MIXER SCENES"; menu de canal (RENAME/COLOR) ✔
+- [~] AUX/FX sends-on-fader ✔ · Editor de efeitos (aba EFFECTS em FX SENDS: tipo + 2 parâmetros) ✔ · DCA · Mute groups · FX · Main/link · Cenas · Config [S] — Shows/Snapshots/Cues ✔ (LCD do header + aba SHOWS em Settings; snapshot = estado inteiro guardado na ponte, cue = diff) + cenas nativas da mesa em "MIXER SCENES"; menu de canal (RENAME/COLOR) ✔
 
 ## F5 — Ao vivo com a mesa
 - [x] Ponte em somente-leitura: lê 1117 params da mesa real e o app acompanha (2026-11-26) [U+Orq]

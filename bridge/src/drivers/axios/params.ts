@@ -1,5 +1,5 @@
 // Tabela de parâmetros confirmados: caminho neutro ⇄ ID Axios, com conversores.
-import { CH_COLORS, SCENE_COUNT, type MixerCapabilities, type ParamSpec, type ParamValue } from '@axm/shared';
+import { CH_COLORS, FX_TYPES, SCENE_COUNT, type MixerCapabilities, type ParamSpec, type ParamValue } from '@axm/shared';
 import { CH_BASE, CH_STRIDE, dbToFader, faderToDb, sendDecode, sendEncode } from './proto.ts';
 
 export interface ParamEntry {
@@ -77,8 +77,6 @@ const maskBool = (path: string, id: number, n: number, tentative: boolean) =>
 
 const HP_CODES: [string, number][] = [['BW12', 10], ['BW24', 20], ['BESSEL24', 22], ['LR24', 24]];
 const LP_CODES: [string, number][] = [['BW12', 9], ['BW24', 21], ['BESSEL24', 23], ['LR24', 25]];
-const FX_TYPES = ['REVERB HALL', 'REVERB ROOM', 'REVERB PLATE', 'REVERB VOCAL1', 'REVERB VOCAL2', 'VOCAL ECHO1',
-  'VOCAL ECHO2', 'DELAY1', 'DELAY2', 'MOD.DELAY', 'REVERB GATE', 'PITCH CHANGE', 'CHORUS', 'PHASER', 'FLANGE', 'TREMOLO'];
 
 const SEND_DESTS_ID: [string, number, boolean][] = [
   ['aux1', 0x4d, false],

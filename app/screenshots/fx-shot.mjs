@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+await p.goto('http://localhost:4179/?sim=1'); await p.waitForTimeout(1500);
+await p.locator('.tb-fx').click(); await p.waitForTimeout(300);
+await p.getByRole('button', { name: 'EFFECTS' }).click(); await p.waitForTimeout(300);
+await p.screenshot({ path: 'screenshots/fx-editor.png' });
+await p.getByRole('button', { name: /6\. VOCAL ECHO1/ }).click(); await p.waitForTimeout(200);
+const t = p.locator('.fxe-tile').first(); const bb = await t.boundingBox();
+await p.mouse.move(bb.x + 50, bb.y + 60); await p.mouse.down(); await p.mouse.move(bb.x + 50, bb.y + 30, { steps: 5 }); await p.mouse.up();
+await p.screenshot({ path: 'screenshots/fx-editor2.png' });
+await b.close();

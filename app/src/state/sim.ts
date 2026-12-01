@@ -1,5 +1,5 @@
 import type { BridgeStatus, ClientMsg, MixerCapabilities, MixerState, ParamSpec, ParamValue, ServerMsg } from '@axm/shared';
-import { SEND_DESTS } from '@axm/shared';
+import { FX_TYPES, SEND_DESTS } from '@axm/shared';
 import { Library } from '../../../bridge/src/library.ts';
 import type { Transport, TransportEvents } from './transport.ts';
 
@@ -36,6 +36,13 @@ function buildCaps(): MixerCapabilities {
     { path: 'main.fader', kind: 'level', min: -90, max: 10, unit: 'dB', allowNegInf: true },
     { path: 'main.mute', kind: 'bool' },
   );
+  for (const x of [1, 2]) {
+    params.push(
+      { path: `fx.${x}.type`, kind: 'enum', options: FX_TYPES.slice() } as ParamSpec,
+      { path: `fx.${x}.p1`, kind: 'ratio', min: 0, max: 255, step: 1 },
+      { path: `fx.${x}.p2`, kind: 'ratio', min: 0, max: 255, step: 1 },
+    );
+  }
   return { model: 'Simulador local', channels: N, aux: 8, fx: 2, dca: 4, muteGroups: 4, eqBands: 4, hasGate: true, hasComp: true, scenes: 8, params };
 }
 
@@ -59,6 +66,8 @@ function initialState(): MixerState {
       s[`ch.${n}.send.${d}.pre`] = i < 4;
     });
   }
+  s['fx.1.type'] = 'REVERB HALL'; s['fx.1.p1'] = 30; s['fx.1.p2'] = 78;
+  s['fx.2.type'] = 'VOCAL ECHO1'; s['fx.2.p1'] = 30; s['fx.2.p2'] = 50;
   s['main.fader'] = 0;
   s['main.mute'] = false;
   return s;

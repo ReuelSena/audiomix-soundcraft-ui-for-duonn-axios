@@ -92,15 +92,17 @@ export const sceneDefaultName = (n: number) => `SCENE ${n}`;
  * Parâmetros dos efeitos FX (tipos 1..16): cada tipo usa 2 registradores crus (fx.N.p1/p2) com rótulo, unidade e fator
  * de exibição (exibido = cru × mult / div). Rótulos e padrões vistos na tela do app Duonn; faixas máximas NÃO medidas.
  */
-export interface FxParamDef { label: string; unit: string; mult: number; div: number; }
-const REV: FxParamDef[] = [{ label: 'REVERB PREDELAY', unit: 'ms', mult: 1, div: 1 }, { label: 'REVERB DURATION', unit: 's', mult: 1, div: 10 }];
-const ECHO: FxParamDef[] = [{ label: 'ECHO DELAY', unit: 'ms', mult: 5, div: 1 }, { label: 'ECHO REPEAT', unit: '%', mult: 1, div: 1 }];
-const MOD: FxParamDef[] = [{ label: 'FREQUENCY', unit: 'Hz', mult: 1, div: 1 }, { label: 'DEPTH', unit: '%', mult: 1, div: 1 }];
+export interface FxParamDef { label: string; unit: string; mult: number; div: number; /** Cru máximo (CHUTE conservador; não medido). */ max: number; }
+export const FX_TYPES = ['REVERB HALL', 'REVERB ROOM', 'REVERB PLATE', 'REVERB VOCAL1', 'REVERB VOCAL2', 'VOCAL ECHO1',
+  'VOCAL ECHO2', 'DELAY1', 'DELAY2', 'MOD.DELAY', 'REVERB GATE', 'PITCH CHANGE', 'CHORUS', 'PHASER', 'FLANGE', 'TREMOLO'];
+const REV: FxParamDef[] = [{ label: 'REVERB PREDELAY', unit: 'ms', mult: 1, div: 1, max: 100 }, { label: 'REVERB DURATION', unit: 's', mult: 1, div: 10, max: 100 }];
+const ECHO: FxParamDef[] = [{ label: 'ECHO DELAY', unit: 'ms', mult: 5, div: 1, max: 200 }, { label: 'ECHO REPEAT', unit: '%', mult: 1, div: 1, max: 100 }];
+const MOD: FxParamDef[] = [{ label: 'FREQUENCY', unit: 'Hz', mult: 1, div: 1, max: 100 }, { label: 'DEPTH', unit: '%', mult: 1, div: 1, max: 100 }];
 export const FX_PARAMS: readonly (readonly FxParamDef[])[] = [
   REV, REV, REV, REV, REV, // 1-5 reverbs
   ECHO, ECHO, ECHO, ECHO, ECHO, // 6-10 (TAP é botão da UI)
-  [{ label: 'GATE TIME', unit: 's', mult: 1, div: 10 }, { label: 'GATE DEPTH', unit: '%', mult: 1, div: 1 }], // 11 (a tela do Duonn rotula ambos "ECHO DELAY")
-  [{ label: 'SLOPE', unit: '', mult: 1, div: 1 }, { label: 'DEPTH', unit: '%', mult: 1, div: 1 }], // 12 PITCH CHANGE
+  [{ label: 'GATE TIME', unit: 's', mult: 1, div: 10, max: 100 }, { label: 'GATE DEPTH', unit: '%', mult: 1, div: 1, max: 100 }], // 11 (a tela do Duonn rotula ambos "ECHO DELAY")
+  [{ label: 'SLOPE', unit: '', mult: 1, div: 1, max: 100 }, { label: 'DEPTH', unit: '%', mult: 1, div: 1, max: 100 }], // 12 PITCH CHANGE
   MOD, MOD, MOD, MOD, // 13-16
 ];
 /** Valor mostrado de um parâmetro de efeito (tipo 1..16, índice 0/1). */
