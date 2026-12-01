@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { byId, byPath, capabilities, params } from '../src/drivers/axios/params.ts';
+import { fxParamText } from '@axm/shared';
 
 const get = (p: string) => byPath.get(p)!;
 
@@ -113,6 +114,11 @@ describe('F1: EQ/Gate/Comp/solo/AUX/Main/DCA/mute groups/FX', () => {
     expect(get('fx.1.mute').id).toBe(0xb54);
     expect(get('fx.2.fader').id).toBe(0xb80);
     expect(get('fx.1.type').toNeutral(2)).toBe('REVERB ROOM');
+    expect(get('fx.1.p1').id).toBe(0xb7c);
+    expect(get('fx.2.p2').id).toBe(0xba8 + 2);
+    expect(fxParamText(1, 1, 78)).toBe('7.8s');
+    expect(fxParamText(6, 0, 30)).toBe('150ms');
+    expect(fxParamText(14, 0, 35)).toBe('35Hz');
     expect(get('fx.2.type').id).toBe(0xba8);
   });
 });

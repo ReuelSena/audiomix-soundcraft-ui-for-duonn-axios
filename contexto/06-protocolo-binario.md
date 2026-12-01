@@ -227,3 +227,11 @@ Frames curtos, o cliente envia e a mesa **ecoa** o mesmo frame (como WRITE):
 - Ao ligar, o app oficial escreve o pan do par: ímpar = 0 (L), par = 200 (R); ao desligar, ambos 100. **A mesa não mexe no pan** (escrever só `0xbef` deixa 0/200) — o app do projeto faz o mesmo (ChannelMenu → LINK/UNLINK).
 - Ao ligar, a mesa/cliente também envia uma rajada com o bloco inteiro do canal par (cópia dos ajustes do ímpar). Não confirmado quem copia; a ponte só escreve `0xbef`.
 - Params: `link.1`..`link.8` (bit do par). UI: menu de canal (pressão longa) → "LINK CH 1&2".
+
+## Efeitos FX — parâmetros por tipo (2026-11-30, prints do app Duonn + leitura do bloco do FX1)
+- Só **2 registradores** mudam de significado por tipo: `0xb7c` (p1) e `0xb7d` (p2) (+45 no FX2). O resto do bloco `0xb7b..0xb9a` não muda ao trocar de tipo. Params no driver: `fx.N.p1`/`fx.N.p2` (crus, tentative); rótulos/escala em `FX_PARAMS` (shared/model.ts).
+- Tipos 1-5 reverbs: p1 PREDELAY ms (cru=ms), p2 DURATION s (cru/10). Padrões: HALL 30/78, ROOM 0/40, PLATE 8/80, VOCAL1 e VOCAL2 0/78.
+- Tipos 6-10 (VOCAL ECHO1/2, DELAY1/2, MOD.DELAY): p1 ECHO DELAY ms (**cru×5**; 30 = 150 ms), p2 ECHO REPEAT % (cru). Botão TAP é da UI (não visto tráfego).
+- Tipo 11 REVERB GATE: p1 = 78 (7,8 s, cru/10), p2 = 50 %; a tela do Duonn rotula os dois "ECHO DELAY" (provável erro do app); rótulos GATE TIME/GATE DEPTH são nossos.
+- Tipo 12 PITCH CHANGE: SLOPE (35) e DEPTH % (50). Tipos 13 CHORUS (25 Hz), 14 PHASER, 15 FLANGE, 16 TREMOLO (35 Hz): FREQUENCY Hz (cru) e DEPTH % (50).
+- **Não medido:** faixas máximas de cada parâmetro e escala fora do padrão (só os padrões de cada tipo foram vistos); mute/tipo do FX2.

@@ -273,6 +273,10 @@ for (let x = 1; x <= 2; x++) {
   addLevel(`fx.${x}.fader`, f, 'fx', x === 2, {}, 0);
   addBool(`fx.${x}.mute`, f + 1, (r) => r === 0, (b) => (b ? 0 : 1), 'fx', x === 2);
   addEnum(`fx.${x}.type`, 0xb7b + 45 * (x - 1), FX_TYPES.map((n, i): [string, number] => [n, i + 1]), 'fx', x === 2);
+  // Dois parâmetros por efeito (0xb7c/0xb7d + stride); o significado/escala depende do tipo: ver FX_PARAMS em shared.
+  for (const k of [1, 2]) {
+    addLinear(`fx.${x}.p${k}`, 0xb7b + 45 * (x - 1) + k, { kind: 'ratio', min: 0, max: 255, step: 1, unit: '' }, 'fx', 1, 0, true);
+  }
 }
 
 export const params: readonly ParamEntry[] = entries;
