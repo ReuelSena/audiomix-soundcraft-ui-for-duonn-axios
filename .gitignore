@@ -23,3 +23,6 @@ bridge/library-*.json
 
 # Firmware oficial da Soundcraft (propriedade da Soundcraft, nao redistribuir)
 ui24v3-v3.5/
+
+# Firmware/instalador da Duonn (nao redistribuir)
+AXIOS 16 E/
