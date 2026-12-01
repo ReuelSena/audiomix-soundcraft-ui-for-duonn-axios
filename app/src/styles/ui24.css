@@ -563,3 +563,9 @@ button { font-family: var(--font); }
 @media (max-width: 700px) { .sc-pop3 { flex-direction: column; overflow-y: auto; right: 8px; } .sc-wrap .sc-list { width: 56vw; } }
 .sc-wrap .sc-list { flex: none; }
 .sh-native .sc-list { max-height: 200px; }
+
+/* LINK de canais: seta laranja ao lado da capa do fader */
+.fd-lk { position: absolute; top: 16px; bottom: 12px; left: 0; right: 0; pointer-events: none; }
+.fd-lk i { position: absolute; width: 0; height: 0; margin-bottom: 5px; border: 7px solid transparent; }
+.fd-lk i.l { left: 50px; border-left: 0; border-right-color: #f0782c; }
+.fd-lk i.r { left: -4px; border-right: 0; border-left-color: #f0782c; }

@@ -19,10 +19,12 @@ interface Props {
   ticks?: boolean;
   /** Topo do curso em dB (padrão +10; sends da Axios vão só até 0). */
   maxDb?: number;
+  /** Canal linkado: seta laranja ao lado da capa (l = canal da esquerda do par: seta à direita; r = canal da direita: seta à esquerda). */
+  link?: 'l' | 'r';
 }
 
 /** Fader vertical estilo UI24: capa em sprite, curva da UI24, duplo toque = 0 dB. */
-export function Fader({ value, onChange, disabled, label, cap = 'silver', className, ticks = true, maxDb = 10 }: Props) {
+export function Fader({ value, onChange, disabled, label, cap = 'silver', className, ticks = true, maxDb = 10, link }: Props) {
   const top = dbToPos(maxDb);
   const emit = (pos: number) => {
     let db = Math.min(maxDb, posToDb(pos * top));
@@ -56,6 +58,7 @@ export function Fader({ value, onChange, disabled, label, cap = 'silver', classN
       ariaNow={Number.isFinite(value) ? value : -90}
       onKey={onKey}
     >
+      {link && <div className="fd-lk" aria-hidden="true"><i className={link} style={{ bottom: `${Math.min(1, dbToPos(value) / top) * 100}%` }} /></div>}
       {ticks && (
         <div className="fd-ticks" aria-hidden="true">
           {TICKS.filter((db) => db <= maxDb).map((db) => <i key={db} className={db === 0 ? 'z' : undefined} style={{ bottom: `${(dbToPos(db) / top) * 100}%` }} />)}

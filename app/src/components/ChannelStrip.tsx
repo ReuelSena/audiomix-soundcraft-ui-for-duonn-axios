@@ -49,9 +49,20 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
   const hasPre = !!useSpec(prePath);
   const hasSolo = !!useSpec(P.ch(n, 'solo'));
   const hasPan = !!useSpec(P.ch(n, 'pan'));
+  const pair = Math.ceil(n / 2);
+  const linked = useParam<boolean>(`link.${pair}`, false);
   const sends = !!dest;
   const shown = sends ? sendLevel : fader;
   const set = (p: string, v: number | boolean) => store.set(P.ch(n, p), v);
+  /** Canal linkado: o par acompanha pelo mesmo deslocamento em dB (a mesa não faz isso sozinha). */
+  const setFader = (v: number) => {
+    set('fader', v);
+    if (!linked) return;
+    const o = n % 2 ? n + 1 : n - 1;
+    const cur = Number(store.state[P.ch(o, 'fader')]);
+    if (!Number.isFinite(cur) || !Number.isFinite(v) || !Number.isFinite(fader)) return;
+    store.set(P.ch(o, 'fader'), Math.max(-90, Math.min(10, Math.round((cur + v - fader) * 10) / 10)));
+  };
   const [panLcd, touchPan] = usePanLcd();
   const lp = useRef<{ t?: number; fired: boolean }>({ fired: false });
   const lpStart = (e: React.PointerEvent) => {
@@ -94,7 +105,8 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
       {!sends && <GrMeter />}
       <Fader
         value={shown}
-        onChange={(v) => (sends ? store.set(sendPath, v) : set('fader', v))}
+        onChange={(v) => (sends ? store.set(sendPath, v) : setFader(v))}
+        link={linked && !sends ? (n % 2 ? 'l' : 'r') : undefined}
         disabled={sends && !hasSend}
         maxDb={sends ? 0 : undefined}
         label={`${sends ? d.toUpperCase() : 'Fader'} ${name}`}

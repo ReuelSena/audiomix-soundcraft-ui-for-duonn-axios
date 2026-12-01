@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+p.on('dialog', (d) => d.accept());
+await p.goto('http://localhost:4179/?sim=1'); await p.waitForTimeout(1500);
+const labs = p.locator('.ch-lab');
+await labs.nth(2).click({ button: 'right' }); await p.waitForTimeout(300);
+await p.getByRole('button', { name: /LINK CH 3&4/ }).click(); await p.waitForTimeout(300);
+await p.screenshot({ path: 'screenshots/link.png', clip: { x: 0, y: 150, width: 640, height: 650 } });
+await b.close();

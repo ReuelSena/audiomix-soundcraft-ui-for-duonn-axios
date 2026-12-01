@@ -14,6 +14,7 @@ function buildCaps(): MixerCapabilities {
     params.push(
       { path: `ch.${n}.fader`, kind: 'level', min: -90, max: 10, unit: 'dB', allowNegInf: true },
       { path: `ch.${n}.mute`, kind: 'bool' },
+      ...(n % 2 ? [{ path: `link.${(n + 1) / 2}`, kind: 'bool' } as ParamSpec] : []),
       { path: `ch.${n}.solo`, kind: 'bool' },
       { path: `ch.${n}.pan`, kind: 'pan', min: -100, max: 100 },
       { path: `ch.${n}.gain`, kind: 'gain', min: 0, max: 63, unit: 'dB', group: 'input' },
