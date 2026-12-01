@@ -31,5 +31,15 @@ export function meterMap(raw: Record<string, number>): Record<string, number> {
     if (hi !== undefined) out[`ch.${i * 2 + 1}`] = hi;
     if (lo !== undefined) out[`ch.${i * 2 + 2}`] = lo;
   }
+  // DIGI (confirmado: só o DIGI modulou no VU do app e no ID 0x000e, L=byte alto, R=baixo).
+  const d = 'raw.' + hex4(0x000e);
+  if (raw[`${d}.hi`] !== undefined) out['digi.l'] = raw[`${d}.hi`]!;
+  if (raw[`${d}.lo`] !== undefined) out['digi.r'] = raw[`${d}.lo`]!;
+  // HIPÓTESE (ordem do VU da tela: FX1 FX2 A1..A8 L R): 0x0029..0x002e, byte alto depois baixo.
+  const names = ['fx.1', 'fx.2', ...Array.from({ length: 8 }, (_, i) => `aux.${i + 1}`), 'main.l', 'main.r'];
+  names.forEach((nm, i) => {
+    const k = `raw.${hex4(0x0029 + (i >> 1))}.${i % 2 ? 'lo' : 'hi'}`;
+    if (raw[k] !== undefined) out[nm] = raw[k]!;
+  });
   return out;
 }
