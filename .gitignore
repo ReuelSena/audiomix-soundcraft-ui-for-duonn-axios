@@ -20,3 +20,6 @@ app/public/ui24/
 # Nomes de cenas guardados pela ponte (por mesa)
 bridge/scenes-*.json
 bridge/library-*.json
+
+# Firmware oficial da Soundcraft (propriedade da Soundcraft, nao redistribuir)
+ui24v3-v3.5/
