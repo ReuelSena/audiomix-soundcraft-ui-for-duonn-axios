@@ -54,14 +54,10 @@ function ChannelStripImpl({ n, dest, label = true }: Props) {
   const sends = !!dest;
   const shown = sends ? sendLevel : fader;
   const set = (p: string, v: number | boolean) => store.set(P.ch(n, p), v);
-  /** Canal linkado: o par acompanha pelo mesmo deslocamento em dB (a mesa não faz isso sozinha). */
+  /** Canal linkado: o par recebe exatamente o mesmo valor, como no app da Duonn (a mesa não faz isso sozinha). */
   const setFader = (v: number) => {
     set('fader', v);
-    if (!linked) return;
-    const o = n % 2 ? n + 1 : n - 1;
-    const cur = Number(store.state[P.ch(o, 'fader')]);
-    if (!Number.isFinite(cur) || !Number.isFinite(v) || !Number.isFinite(fader)) return;
-    store.set(P.ch(o, 'fader'), Math.max(-90, Math.min(10, Math.round((cur + v - fader) * 10) / 10)));
+    if (linked) store.set(P.ch(n % 2 ? n + 1 : n - 1, 'fader'), v);
   };
   const [panLcd, touchPan] = usePanLcd();
   const lp = useRef<{ t?: number; fired: boolean }>({ fired: false });
