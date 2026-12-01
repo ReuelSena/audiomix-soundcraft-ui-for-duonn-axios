@@ -159,7 +159,7 @@ export class AxiosDriver implements MixerDriver {
       if (!e) return Promise.reject(new Error(`unknown_param:${path}`));
       if (
         (typeof value === 'number' && Number.isNaN(value)) ||
-        (typeof value === 'string' && e.spec.kind !== 'text' && e.spec.kind !== 'bool' && Number.isNaN(Number(value)))
+        (typeof value === 'string' && e.spec.kind !== 'text' && e.spec.kind !== 'bool' && e.spec.kind !== 'enum' && Number.isNaN(Number(value)))
       ) {
         return Promise.reject(new Error(`invalid:${path}`));
       }
