@@ -226,3 +226,6 @@ function downloadJson(name: string, data: unknown) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Nome do efeito ativo do canal de FX n (ex.: 'REVERB HALL'); vazio se ainda desconhecido. */
+export const useFxType = (n: number) => useParam<string>(`fx.${n}.type`, '');

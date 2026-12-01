@@ -614,3 +614,9 @@ button { font-family: var(--font); }
 @media (max-width: 900px) { .sendsp-b { flex-direction: column; overflow-y: auto; } .fxp { width: 100%; min-height: 420px; } }
 .fxp-sl.h .sl-cap { width: 64px; height: 44px; top: -22px; }
 .fxp-pre { padding-top: 14px; }
+
+/* nome do efeito ativo (FX SENDS) */
+.dtabs button.two { line-height: 1; padding: 0 4px; }
+.dtabs button small { display: block; margin-top: 1px; font-size: 10px; letter-spacing: .2px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dtabs button.two { width: 120px; }
+.ms-fxt { display: block; font-size: 9px; line-height: 1; color: #9bbfe6; letter-spacing: 0; }
