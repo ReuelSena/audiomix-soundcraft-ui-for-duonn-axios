@@ -49,7 +49,7 @@ describe('tabela', () => {
   });
   it('paths únicos; IDs só compartilhados por sends, máscaras e aliases', () => {
     expect(new Set(params.map((e) => e.path)).size).toBe(params.length);
-    const shared = /\.send\.|\.dca\.\d$|\.mgrp\.\d$|^main\.(fader|mute)$|^dca\.\d\.(on|mute)$/;
+    const shared = /\.send\.|\.dca\.\d$|\.mgrp\.\d$|^link\.\d$|^main\.(fader|mute)$|^dca\.\d\.(on|mute)$/;
     const ids = params.filter((e) => !shared.test(e.path)).map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -97,6 +97,9 @@ describe('F1: EQ/Gate/Comp/solo/AUX/Main/DCA/mute groups/FX', () => {
     expect(get('main.fader').alsoWrite).toEqual([0xa61]);
     expect(get('main.r.mute').id).toBe(0xa63);
     expect(get('main.link').toNeutral(16)).toBe(true);
+    expect(get('link.2').toRaw(true, 1)).toBe(3);
+    expect(get('link.1').toRaw(false, 3)).toBe(2);
+    expect(get('link.1').toNeutral(1)).toBe(true);
     expect(get('dca.2.fader').id).toBe(0xbd5);
     expect(get('dca.1.on').id).toBe(0xbcb);
     const m = get('ch.2.dca.1');

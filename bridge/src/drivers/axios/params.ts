@@ -248,6 +248,10 @@ addLevel('main.fader', 0x9f4, 'main', false, { alsoWrite: [0xa61] });
 addBool('main.l.mute', 0x9f6, (r) => r === 0, (b) => (b ? 0 : 1), 'main');
 addBool('main.r.mute', 0xa63, (r) => r === 0, (b) => (b ? 0 : 1), 'main');
 addBool('main.mute', 0x9f6, (r) => r === 0, (b) => (b ? 0 : 1), 'main', false, { alsoWrite: [0xa63] });
+// Link de canais (CH1&2, CH3&4…): máscara de pares em 0xbef, bit k-1 = par k (confirmado k=1,2). Pan (0/200) o cliente ajusta.
+for (let k = 1; k <= 8; k++) {
+  addBool(`link.${k}`, 0xbef, (r) => (r & (1 << (k - 1))) !== 0, (b, cur) => (b ? cur | (1 << (k - 1)) : cur & ~(1 << (k - 1))), 'input', k > 2);
+}
 addBool('main.link', 0xbf0, (r) => r !== 0, (b) => (b ? 16 : 0), 'main');
 
 // ---- DCA (stride 9): ON = fader−1 (sem mute próprio; mute = !on) ----

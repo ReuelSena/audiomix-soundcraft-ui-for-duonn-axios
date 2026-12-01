@@ -22,6 +22,18 @@ function Menu({ n, x, y }: { n: number; x: number; y: number }) {
   const name = useChName(n);
   const hasName = !!useSpec(P.ch(n, 'name'));
   const hasColor = !!useSpec(P.ch(n, 'color'));
+  const k = Math.ceil(n / 2);
+  const hasLink = !!useSpec(`link.${k}`);
+  const linked = useParam<boolean>(`link.${k}`, false);
+  const toggleLink = () => {
+    if (!store.canWrite()) return;
+    const a = 2 * k - 1, b = 2 * k, on = !linked;
+    store.set(`link.${k}`, on);
+    // A mesa não mexe no pan: o app oficial põe o par em L/R ao ligar e no centro ao desligar.
+    store.set(P.ch(a, 'pan'), on ? -100 : 0);
+    store.set(P.ch(b, 'pan'), on ? 100 : 0);
+    chMenu.close();
+  };
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   // Mede o menu e o posiciona acima do ponto de toque, sem sair da tela.
@@ -39,6 +51,7 @@ function Menu({ n, x, y }: { n: number; x: number; y: number }) {
       <div className="cm-t">{name}</div>
       <button type="button" disabled={!hasName} onClick={() => chMenu.go('rename')}>RENAME</button>
       <button type="button" disabled={!hasColor} onClick={() => chMenu.go('color')}>COLOR</button>
+      <button type="button" disabled={!hasLink} onClick={toggleLink}>{linked ? 'UNLINK' : 'LINK'} CH {2 * k - 1}&amp;{2 * k}</button>
       {soon.map((s) => <button key={s} type="button" disabled title="Em breve">{s}</button>)}
     </div>
   );

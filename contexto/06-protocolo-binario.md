@@ -215,3 +215,15 @@ Frames curtos, o cliente envia e a mesa **ecoa** o mesmo frame (como WRITE):
 - Não há registrador de "cena atual" nem lista de nomes de cenas nos 60 índices do cmd `2e` (nomes de cena **não** aparecem ali). Mandar `10 <N>` sem texto é ecoado sem texto — **não usar para ler** (pode ter apagado o nome da cena 6 no teste).
 - Nomes de cenas: leitura ainda desconhecida (app web não mostrou lista na captura). Possível via cmd `39` texto (`CMD=SCENE...`) — a investigar.
 - Nome do CH15 = "REUEL" (idx 0x0e) confirmado na mesa.
+
+## Meters (2026-11-30, validado na mesa com música no DIGI)
+- Cada u16 = 2 níveis int8 dB (byte alto, byte baixo); piso -75. O cliente oficial pola 0x02-0x09, 0x0e, 0x29-0x2f.
+- **Confirmado:** DIGI = `0x000e` (L alto / R baixo); Main L/R = `0x002f` (modula mesmo com Main mutado; depende do potenciômetro físico de saída). `0x001b` e `0x0028` repetem o nível do Main (não usados).
+- **Hipótese (não validada):** CH1-16 = `0x02..0x09` (alto depois baixo); FX1, FX2, A1-A8 = `0x29..0x2d`; `0x2e` sem função conhecida.
+- **Pendente:** sinal real em CH1/CH2/CH9 e num AUX (DIGI → send AUX1) para confirmar. Varredura: `scratchpad/scan.js` (ignora 1,5 s iniciais, pois IDs não-meter respondem 0).
+
+## Link de canais (2026-11-30, capturado ao vivo)
+- **`0xbef` = máscara de pares linkados** (bit0 = CH1&2, bit1 = CH3&4; pares 3-8 = bits 2-7 por hipótese). Escrever `0xbef` liga/desliga (testado: 0 desliga, 3 liga os dois pares).
+- Ao ligar, o app oficial escreve o pan do par: ímpar = 0 (L), par = 200 (R); ao desligar, ambos 100. **A mesa não mexe no pan** (escrever só `0xbef` deixa 0/200) — o app do projeto faz o mesmo (ChannelMenu → LINK/UNLINK).
+- Ao ligar, a mesa/cliente também envia uma rajada com o bloco inteiro do canal par (cópia dos ajustes do ímpar). Não confirmado quem copia; a ponte só escreve `0xbef`.
+- Params: `link.1`..`link.8` (bit do par). UI: menu de canal (pressão longa) → "LINK CH 1&2".
